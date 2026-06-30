@@ -81,6 +81,27 @@ for long, short in SUBJECT_LABELS.items():
         }
     }
 
+# ── Raw score histograms (20 bins, 0-100% of max_raw per subject) ─────────────
+raw_histogram = {}
+for long, short in SUBJECT_LABELS.items():
+    max_raw = PASS_THRESHOLDS[short]["max_raw"]
+    s = (df[df["subject"] == long]["raw_score"].dropna() / max_raw * 100)
+    counts, edges = np.histogram(s, bins=20, range=(0, 100))
+    raw_histogram[short] = {
+        "bins": [[round(float(edges[i]),1), round(float(edges[i+1]),1), int(counts[i])]
+                 for i in range(len(counts))],
+        "stats": {
+            "min":    float(s.min()),
+            "q1":     float(s.quantile(0.25)),
+            "median": float(s.median()),
+            "q3":     float(s.quantile(0.75)),
+            "max":    float(s.max()),
+            "mean":   float(s.mean()),
+            "std":    float(s.std()),
+            "n":      int(len(s)),
+        }
+    }
+
 # ── Heatmap: state × subject averages ────────────────────────────────────────
 heatmap = []
 for state in states:
@@ -232,6 +253,7 @@ thresholds = [
 out = {
     "meta":          {"total": len(df), "subjects": subjects, "states": states, "grade_order": GRADE_ORDER},
     "histogram":     histogram,
+    "raw_histogram": raw_histogram,
     "heatmap":       heatmap,
     "grade_subject": grade_subject,
     "grade_state":   grade_state,

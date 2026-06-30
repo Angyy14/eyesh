@@ -235,7 +235,7 @@ tr:hover td{background:var(--surface2)}
 <div class="kpis">
   <div class="kpi"><div class="kpi-lbl">Нийт шалгуулагч</div><div class="kpi-val" id="kv-n">—</div><div class="kpi-sub">Давхардалгүй тоо</div></div>
   <div class="kpi"><div class="kpi-lbl">Нийт шалгалт</div><div class="kpi-val" id="kv-tests">—</div><div class="kpi-sub">Нийт хичээлийн шалгалт</div></div>
-  <div class="kpi"><div class="kpi-lbl">Дундаж оноо</div><div class="kpi-val" id="kv-avg">—</div><div class="kpi-sub">Scaled / 800</div></div>
+  <div class="kpi"><div class="kpi-lbl">Дундаж оноо</div><div class="kpi-val" id="kv-avg">—</div><div class="kpi-sub">Хэмжээст / 800</div></div>
 </div>
 
 <!-- TAB NAV -->
@@ -275,10 +275,11 @@ tr:hover td{background:var(--surface2)}
   <div class="panel" id="panel-dist">
     <div class="card">
       <div class="card-hdr">
-        <div><div class="card-title">Хичээл тус бүрийн оноо хуваарилалт</div><div class="card-sub">Улаан зааг = тэнцэх босго · цэгэн шугам = дундаж</div></div>
+        <div><div class="card-title">Хичээл тус бүрийн оноо тархалт</div><div class="card-sub">Улаан зааг = тэнцэх босго · цэгэн шугам = дундаж</div></div>
         <div class="segs">
           <button class="seg act" onclick="setDistScale('800',this)">800 оноо</button>
-          <button class="seg"     onclick="setDistScale('100',this)">100 хувь</button>
+          <button class="seg"     onclick="setDistScale('100',this)">100 хувь (хэмжээст)</button>
+          <button class="seg"     onclick="setDistScale('raw',this)">Цэвэр оноо (%)</button>
         </div>
       </div>
       <div id="dist-wrap"></div>
@@ -348,19 +349,6 @@ tr:hover td{background:var(--surface2)}
         </div>
       </div>
       <div id="conv-wrap"></div>
-    </div>
-    <div class="card">
-      <div class="card-hdr">
-        <div>
-          <div class="card-title">Оноогоор шүүсэн хүснэгт</div>
-          <div class="card-sub">Scaled оноогоор 80% (≥640) · 60% (≥480) · 40% (≥320) давсан шалгуулагч</div>
-        </div>
-        <div class="segs">
-          <button class="seg act" onclick="setBandView('subject',this)">Хичээлээр</button>
-          <button class="seg"     onclick="setBandView('state',this)">Аймгаар</button>
-        </div>
-      </div>
-      <div id="band-wrap"></div>
     </div>
   </div>
 
@@ -542,12 +530,12 @@ function switchTab(btn, tab) {
   curTab = tab; renderTab(tab);
 }
 
-function refresh() { updateKPIs(); renderTab(curTab); if(curTab==='thresholds') renderBandTable(); }
+function refresh() { updateKPIs(); renderTab(curTab); }
 
 function renderTab(tab) {
   if (!D) return;
   ({map:renderMap,dist:renderDist,heatmap:renderHeatmap,grades:renderGrades,thresholds:renderThresholds,analysis:renderAnalysis,unified:renderUnified})[tab]?.();
-  if (tab==='thresholds') { renderBandTable(); renderConvTable(); renderUniEligibility(); }
+  if (tab==='thresholds') { renderConvTable(); renderUniEligibility(); }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1112,12 +1100,16 @@ function renderHistogram(wrap) {
   const subjs = D.meta.subjects.filter(s => selSubjs.has(s));
   if (!subjs.length) return;
 
+  const isRaw  = distScale === 'raw';
   const use100 = distScale === '100';
-  const toDisp  = v => use100 ? v/8 : v;
-  // 100-scale: x-axis from 0–100 so bars sit in the 25–100 range (200/8–800/8),
-  // making the fail zone and "no score possible below 25%" clearly visible.
-  // 800-scale: x-axis from 200–800 (the actual score range).
-  const xDomain = use100 ? [0, 100] : [200, 800];
+  // disp() maps a raw bin/stat value to its display value for the active mode.
+  // raw mode:    bins already 0–100% of max_raw — pass through.
+  // 100 mode:    bins are 200–800 scaled — divide by 8.
+  // 800 mode:    bins are 200–800 scaled — pass through.
+  const disp = v => isRaw ? v : (use100 ? v/8 : v);
+  // raw & 100 modes: x-axis 0–100. 800 mode: x-axis 200–800 (actual score range).
+  const xDomain = (isRaw || use100) ? [0, 100] : [200, 800];
+  const leftEdge = isRaw ? 0 : 200; // first possible value, pre-disp()
 
   // One full-width chart per subject
   const fullW = (wrap.offsetWidth || 860);
@@ -1126,9 +1118,11 @@ function renderHistogram(wrap) {
   const H = 220; // inner chart height — tall enough to show small bars
 
   subjs.forEach(s => {
-    const h = D.histogram[s]; if (!h) return;
+    const h = isRaw ? D.raw_histogram?.[s] : D.histogram[s];
+    if (!h) return;
     const col = SUBJ_COLORS[D.meta.subjects.indexOf(s) % SUBJ_COLORS.length];
     const thr = D.thresholds.find(t => t.subject === s);
+    const threshVal = thr ? (isRaw ? thr.raw_pct : thr.scaled) : null;
 
     const container = d3.select(wrap).append('svg')
       .attr('width', fullW).attr('height', H + M.top + M.bottom)
@@ -1142,9 +1136,9 @@ function renderHistogram(wrap) {
     const ySc = d3.scaleLinear().domain([0, maxCount * 1.04]).range([H, 0]);
 
     // Fail zone fill: from the start of the score range to the threshold
-    if (thr) {
-      const failX0 = xSc(toDisp(200)); // left edge of first possible score
-      const failX1 = xSc(toDisp(thr.scaled));
+    if (threshVal != null) {
+      const failX0 = xSc(disp(leftEdge));
+      const failX1 = xSc(disp(threshVal));
       g.append('rect').attr('x', failX0).attr('y', 0)
         .attr('width', Math.max(0, failX1 - failX0)).attr('height', H)
         .attr('fill', 'rgba(220,38,38,.07)');
@@ -1159,41 +1153,41 @@ function renderHistogram(wrap) {
       .attr('stroke-dasharray', d => d === 0 ? null : '2,4');
 
     // Bars — each starts from y=H (the zero line) upward
-    const binPx = xSc(toDisp(h.bins[0][1])) - xSc(toDisp(h.bins[0][0]));
+    const binPx = xSc(disp(h.bins[0][1])) - xSc(disp(h.bins[0][0]));
     g.selectAll('rect.bar').data(h.bins).join('rect').attr('class','bar')
-      .attr('x', d => xSc(toDisp(d[0])) + 1)
+      .attr('x', d => xSc(disp(d[0])) + 1)
       .attr('y', d => ySc(d[2]))
       .attr('width', Math.max(2, binPx - 2))
       .attr('height', d => H - ySc(d[2]))  // always anchored at H (y=0)
       .attr('fill', d => {
         const mid = (d[0] + d[1]) / 2;
-        return (thr && mid < thr.scaled) ? 'rgba(239,68,68,.7)' : col;
+        return (threshVal != null && mid < threshVal) ? 'rgba(239,68,68,.7)' : col;
       })
       .attr('opacity', 0.85)
       .on('mousemove', (ev, d) => tip(ev, s, [
-        ['Оноо', use100 ? `${(d[0]/8).toFixed(1)}–${(d[1]/8).toFixed(1)}%` : `${d[0].toFixed(0)}–${d[1].toFixed(0)}`],
+        ['Оноо', isRaw ? `${d[0].toFixed(1)}–${d[1].toFixed(1)}%` : (use100 ? `${(d[0]/8).toFixed(1)}–${(d[1]/8).toFixed(1)}%` : `${d[0].toFixed(0)}–${d[1].toFixed(0)}`)],
         ['Шалгуулагч', d[2].toLocaleString()],
         ['Нийтийн %', (d[2] / h.stats.n * 100).toFixed(1) + '%'],
       ])).on('mouseout', untip);
 
     // Passing threshold vertical line
-    if (thr) {
-      const tx = xSc(toDisp(thr.scaled));
+    if (threshVal != null) {
+      const tx = xSc(disp(threshVal));
       g.append('line').attr('x1', tx).attr('x2', tx).attr('y1', -12).attr('y2', H)
         .attr('stroke', '#dc2626').attr('stroke-width', 1.8).attr('stroke-dasharray', '5,3');
       g.append('text').attr('x', tx + 4).attr('y', -2)
         .attr('font-size', '9px').attr('fill', '#dc2626')
-        .text(use100 ? `Босго ${(thr.scaled/8).toFixed(1)}%` : `Босго ${thr.scaled}`);
+        .text(isRaw ? `Босго ${thr.raw_pct}%` : (use100 ? `Босго ${(thr.scaled/8).toFixed(1)}%` : `Босго ${thr.scaled}`));
     }
 
     // Mean line
-    const mx = xSc(toDisp(h.stats.mean));
+    const mx = xSc(disp(h.stats.mean));
     g.append('line').attr('x1', mx).attr('x2', mx).attr('y1', 0).attr('y2', H)
       .attr('stroke', col).attr('stroke-width', 1.5).attr('stroke-dasharray', '3,3').attr('opacity', .8);
 
     // Title + stats
-    const meanDisp = use100 ? (h.stats.mean/8).toFixed(1)+'%' : h.stats.mean.toFixed(0);
-    const medDisp  = use100 ? (h.stats.median/8).toFixed(1)+'%' : h.stats.median.toFixed(0);
+    const meanDisp = isRaw ? h.stats.mean.toFixed(1)+'%' : (use100 ? (h.stats.mean/8).toFixed(1)+'%' : h.stats.mean.toFixed(0));
+    const medDisp  = isRaw ? h.stats.median.toFixed(1)+'%' : (use100 ? (h.stats.median/8).toFixed(1)+'%' : h.stats.median.toFixed(0));
     const failPct  = D.grade_subject.find(r=>r.subject===s&&r.grade==='F')?.pct||0;
     g.append('text').attr('x', 0).attr('y', -22)
       .attr('font-size', '13px').attr('font-weight', '600').attr('fill', col).text(s);
@@ -1202,7 +1196,7 @@ function renderHistogram(wrap) {
       .text(`n=${h.stats.n.toLocaleString()}  ·  дундаж=${meanDisp}  ·  медиан=${medDisp}  ·  тэнцэхгүй=${failPct.toFixed(1)}%`);
 
     // X axis
-    const tickFmt = use100 ? d => d+'%' : d => d;
+    const tickFmt = (isRaw || use100) ? d => d+'%' : d => d;
     g.append('g').attr('transform', `translate(0,${H})`)
       .call(d3.axisBottom(xSc).ticks(8).tickFormat(tickFmt).tickSize(4))
       .call(gr => {
@@ -1222,7 +1216,7 @@ function renderHistogram(wrap) {
     // X axis label
     g.append('text').attr('x', W/2).attr('y', H + 38)
       .attr('text-anchor','middle').attr('font-size','10px').attr('fill','#7a8fa8')
-      .text(use100 ? 'Оноо (100% хувиар — 200=25%, 400=50%, 800=100%)' : 'Scaled оноо (200–800)');
+      .text(isRaw ? 'Цэвэр оноо — зөв хариулсан асуултын хувь (%)' : (use100 ? 'Хэмжээст оноо (100% хувиар — 200=25%, 400=50%, 800=100%)' : 'Хэмжээст оноо (200–800)'));
     // Y axis label
     g.append('text').attr('transform','rotate(-90)').attr('x',-H/2).attr('y',-44)
       .attr('text-anchor','middle').attr('font-size','10px').attr('fill','#7a8fa8')
@@ -1236,7 +1230,8 @@ function renderHistogram(wrap) {
     <span style="display:flex;align-items:center;gap:5px"><svg width="18" height="10"><rect width="18" height="10" fill="rgba(239,68,68,.65)" rx="2"/></svg> Тэнцэхгүй бүс (F)</span>
     <span style="display:flex;align-items:center;gap:5px"><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5,3"/></svg> Тэнцэх босго</span>
     <span style="display:flex;align-items:center;gap:5px"><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="#4f8ef7" stroke-width="1.5" stroke-dasharray="3,3"/></svg> Дундаж оноо</span>
-    ${use100 ? '<span style="color:#7a8fa8">100% масштаб: 400/800 = 50% · 640/800 = 80%</span>' : ''}`;
+    ${use100 ? '<span style="color:#7a8fa8">100% масштаб: хэмжээст оноог 8-д хуваасан (400/800 = 50% · 640/800 = 80%)</span>' : ''}
+    ${isRaw ? '<span style="color:#7a8fa8">Цэвэр оноо: хичээл тус бүрийн нийт асуултаас хэдэн хувийг зөв хариулсан — хэмжээст онооны адил тэгшитгээгүй</span>' : ''}`;
   wrap.appendChild(leg);
 }
 
@@ -1324,12 +1319,12 @@ function renderHeatmap(extWrap) {
   } else {
     cellData = (D.grade_heatmap||[]).filter(d=>states.includes(d.state)&&subjs.includes(d.subject));
   }
-  const getValue = d => isAvg ? d.avg : d[hmMetric];
+  const getValue = d => isAvg ? d.avg/8 : d[hmMetric];
   const vals = cellData.map(getValue).filter(v=>v!=null);
   if (!vals.length) return;
 
   const metricTitles = {
-    avg:          'Дундаж scaled оноо',
+    avg:          'Дундаж оноо (100-аас)',
     pass_rate:    'Босго давсан %',
     fail_rate:    'Босго даваагүй %',
     a_rate:       'A/A- хувь %',
@@ -1359,7 +1354,7 @@ function renderHeatmap(extWrap) {
     .attr('fill',d=>{ const v=getValue(d); return v!=null ? cSc(v) : '#e8ecf5'; })
     .on('mousemove',(ev,d)=>{
       const v=getValue(d);
-      tip(ev,`${d.state} · ${d.subject}`,[[metricTitles[hmMetric], isAvg?v?.toFixed(1):(v?.toFixed(1)+'%')]]);
+      tip(ev,`${d.state} · ${d.subject}`,[[metricTitles[hmMetric], v?.toFixed(1)+'%']]);
     }).on('mouseout',untip);
 
   if(cW>=44) svg.selectAll('text.cv').data(cellData).join('text').attr('class','cv')
@@ -1368,7 +1363,7 @@ function renderHeatmap(extWrap) {
     .attr('font-size',Math.min(10,cH*.38)+'px')
     .attr('fill','rgba(255,255,255,.92)')
     .attr('pointer-events','none')
-    .text(d=>{ const v=getValue(d); return v!=null?(isAvg?v.toFixed(0):v.toFixed(1)+'%'):''; });
+    .text(d=>{ const v=getValue(d); return v!=null?v.toFixed(1)+'%':''; });
 
   svg.append('g').attr('transform',`translate(0,${H})`).call(d3.axisBottom(xSc).tickSize(0))
     .call(g=>{g.select('.domain').remove();
@@ -1572,7 +1567,7 @@ function renderThresholds() {
     .attr('x',0).attr('y',d=>ySc(d.subject)).attr('height',ySc.bandwidth())
     .attr('width',d=>xSc(d.raw_pct)).attr('fill',d=>cSc(d.raw_pct)).attr('rx',3)
     .on('mousemove',(ev,d)=>tip(ev,d.subject,[
-      ['Scaled босго',d.scaled+' / 800'],['800-аас %',d.scaled_pct+'%'],
+      ['Хэмжээст босго',d.scaled+' / 800'],['800-аас %',d.scaled_pct+'%'],
       ['Цэвэр зөв',d.raw+' / '+d.max_raw],['Цэвэр %',d.raw_pct+'%']
     ])).on('mouseout',untip);
 
@@ -1592,7 +1587,7 @@ function renderThresholds() {
   // table
   const t=document.createElement('div'); t.className='tbl-wrap';
   t.innerHTML=`<table><thead><tr>
-    <th>Хичээл</th><th>Scaled босго</th><th>800-аас %</th>
+    <th>Хичээл</th><th>Хэмжээст босго</th><th>800-аас %</th>
     <th>Зөв хариулт</th><th>Цэвэр %</th><th>Дүн</th>
   </tr></thead><tbody>${
     D.thresholds.filter(t=>selSubjs.has(t.subject)).map(r=>`<tr>
@@ -1607,81 +1602,9 @@ function renderThresholds() {
   // Qualifying score explanation box
   const explainDiv = document.createElement('div'); explainDiv.className='callout';
   explainDiv.style.marginTop='20px';
-  explainDiv.innerHTML=`<strong>Их сургуульд элсэх оноо (100-аас):</strong> Scaled оноо нь 200–800 хооронд байдаг. Тэнцэх доод босго нь бүх хичээлд ойролцоогоор <strong>400 / 800</strong> — энэ нь оноог 100-тай харьцуулбал <strong>50 / 100</strong>. Цэвэр асуултын хувьд хичээл тус бүр өөр: Математикт зөвхөн <strong>14%</strong> (14/99), Орос хэлд <strong>43%</strong> (43/100) зөв хариулсан нь тэнцэхэд хангалттай. Scaling системийн улмаас ижил % зөв хариулт хичээлүүдийн хооронд ижил scaled оноо өгдөггүй.`;
+  explainDiv.innerHTML=`<strong>Их сургуульд элсэх оноо (100-аас):</strong> Хэмжээст оноо нь 200–800 хооронд байдаг. Тэнцэх доод босго нь бүх хичээлд ойролцоогоор <strong>400 / 800</strong> — энэ нь оноог 100-тай харьцуулбал <strong>50 / 100</strong>. Цэвэр асуултын хувьд хичээл тус бүр өөр: Математикт зөвхөн <strong>14%</strong> (14/99), Орос хэлд <strong>43%</strong> (43/100) зөв хариулсан нь тэнцэхэд хангалттай. Хэмжээст тооцох системийн улмаас ижил % зөв хариулт хичээлүүдийн хооронд ижил хэмжээст оноо өгдөггүй.`;
   wrap.appendChild(explainDiv);
   wrap.appendChild(t);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// BAND TABLE (above 80% / 60% / 40% of 800)
-// ─────────────────────────────────────────────────────────────────────────────
-let bandView = 'subject';
-function setBandView(v, btn) {
-  bandView = v;
-  document.querySelectorAll('#panel-thresholds .card:last-child .seg').forEach(b=>b.classList.remove('act'));
-  btn.classList.add('act');
-  renderBandTable();
-}
-
-function renderBandTable() {
-  const wrap = document.getElementById('band-wrap'); if (!wrap||!D) return;
-  wrap.innerHTML='';
-  // Thresholds: 80% of 800 = 640, 60% = 480, 40% = 320
-  const T80=640, T60=480, T40=320;
-
-  const callout = document.createElement('div'); callout.className='callout';
-  callout.innerHTML=`Scaled оноог 800-аас хувиар тооцоход: <strong>80%</strong> = 640 оноо · <strong>60%</strong> = 480 оноо · <strong>40%</strong> = 320 оноо. Тэнцэх босго нь <strong>50%</strong> (400 оноо) тул 60%+ авсан нь шилдэг гүйцэтгэлийг илтгэнэ.`;
-  wrap.appendChild(callout);
-
-  const div = document.createElement('div'); div.className='tbl-wrap';
-  if (bandView==='subject') {
-    const subjs = D.meta.subjects.filter(s=>selSubjs.has(s));
-    const rows = subjs.map(s=>{
-      const h=D.histogram[s]; if(!h) return null;
-      const total=h.stats.n||1;
-      const calc=(thr)=>h.bins.filter(b=>(b[0]+b[1])/2>=thr).reduce((a,b)=>a+b[2],0);
-      return {label:s, n:total, a80:calc(T80), a60:calc(T60), a40:calc(T40)};
-    }).filter(Boolean);
-    div.innerHTML=`<table><thead><tr>
-      <th>Хичээл</th><th>Нийт шалгуулагч</th>
-      <th>≥640 оноо (80%+)</th><th>Хувь</th>
-      <th>≥480 оноо (60%+)</th><th>Хувь</th>
-      <th>≥320 оноо (40%+)</th><th>Хувь</th>
-    </tr></thead><tbody>${rows.map(r=>`<tr>
-      <td>${r.label}</td>
-      <td class="num">${r.n.toLocaleString()}</td>
-      <td class="num">${r.a80.toLocaleString()}</td><td class="num" style="color:#16a34a">${(r.a80/r.n*100).toFixed(1)}%</td>
-      <td class="num">${r.a60.toLocaleString()}</td><td class="num" style="color:#eab308">${(r.a60/r.n*100).toFixed(1)}%</td>
-      <td class="num">${r.a40.toLocaleString()}</td><td class="num" style="color:#4a5d7a">${(r.a40/r.n*100).toFixed(1)}%</td>
-    </tr>`).join('')}</tbody></table>`;
-  } else {
-    const states = D.meta.states.filter(s=>selStates.has(s));
-    const subjs  = D.meta.subjects.filter(s=>selSubjs.has(s));
-    const rows = states.map(st=>{
-      // Approximate using grade_state percentages × student count
-      const gm = {};
-      D.grade_state.filter(r=>r.state===st).forEach(r=>gm[r.grade]=r);
-      const total = D.map_data[st]?.count||0;
-      // A/A- proxy for 80%+, B/B- for 60%+, C+ for 40%+
-      const a80 = Math.round(((gm['A']?.pct||0)+(gm['A-']?.pct||0))/100*total);
-      const a60 = Math.round(((gm['A']?.pct||0)+(gm['A-']?.pct||0)+(gm['B']?.pct||0)+(gm['B-']?.pct||0))/100*total);
-      const a40 = Math.round((100-(gm['F']?.pct||0)-(gm['D-']?.pct||0))/100*total);
-      return {label:st, total, a80, a60, a40};
-    });
-    div.innerHTML=`<table><thead><tr>
-      <th>Аймаг / Дүүрэг</th><th>Нийт шалгуулагч</th>
-      <th>A/A- дүн (≥640 ойролцоо)</th><th>Хувь</th>
-      <th>B+ дүн (≥480 ойролцоо)</th><th>Хувь</th>
-      <th>C+ дүн (≥320 ойролцоо)</th><th>Хувь</th>
-    </tr></thead><tbody>${rows.map(r=>`<tr>
-      <td>${r.label}</td>
-      <td class="num">${r.total.toLocaleString()}</td>
-      <td class="num">${r.a80.toLocaleString()}</td><td class="num" style="color:#16a34a">${r.total?(r.a80/r.total*100).toFixed(1):'0'}%</td>
-      <td class="num">${r.a60.toLocaleString()}</td><td class="num" style="color:#eab308">${r.total?(r.a60/r.total*100).toFixed(1):'0'}%</td>
-      <td class="num">${r.a40.toLocaleString()}</td><td class="num" style="color:#4a5d7a">${r.total?(r.a40/r.total*100).toFixed(1):'0'}%</td>
-    </tr>`).join('')}</tbody></table>`;
-  }
-  wrap.appendChild(div);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1869,7 +1792,7 @@ function renderUnified() {
   }
 
   // ── 3. Онооны тархалт ─────────────────────────────────────────────────────
-  sec('Онооны тархалт', '— хичээл тус бүрийн scaled оноо');
+  sec('Онооны тархалт', '— хичээл тус бүрийн хэмжээст оноо');
   const histCard = document.createElement('div'); histCard.className='card';
   wrap.appendChild(histCard);
   renderHistogram(histCard);
@@ -1946,8 +1869,6 @@ function renderConvTable() {
       grade: g,
       label: GRADE_LABELS[g],
       min800: b.min, max800: b.max,
-      min100: (b.min / 8).toFixed(1),
-      max100: (b.max / 8).toFixed(1),
       rawMin: b.raw_min, rawMax: b.raw_max, maxRaw,
       count: b.count, pct: b.pct,
     };
@@ -1974,29 +1895,27 @@ function renderConvTable() {
       <th>Дүн</th>
       <th>Утга</th>
       <th>Анхны оноо</th>
-      <th>Scaled оноо (800)</th>
-      <th>100-аас %</th>
-      <th>Шалгуулагч</th>
+      <th>Хэмжээст оноо (800)</th>
       <th>Хувь</th>
+      <th>Шалгуулагч</th>
     </tr></thead>
     <tbody>${rows.map(r=>`<tr style="${r.grade==='D-'?'background:rgba(234,179,8,.06);outline:1px solid #ca8a04;outline-offset:-1px':''}">
       <td><span style="display:inline-block;padding:2px 8px;border-radius:4px;font-weight:700;font-size:12px;background:${gc[r.grade]}22;color:${gc[r.grade]};border:1px solid ${gc[r.grade]}44">${r.grade}</span></td>
       <td style="color:var(--text2)">${r.label}${r.grade==='D-'?' ✓':r.grade==='F'?' ✗':''}</td>
       <td class="num" style="font-weight:600;color:var(--text)">${r.rawMin != null ? `${r.rawMin}/${r.maxRaw} – ${r.rawMax}/${r.maxRaw}` : '—'}</td>
       <td class="num">${r.min800} – ${r.max800}</td>
-      <td class="num" style="color:${gc[r.grade]};font-weight:600">${r.min100}% – ${r.max100}%</td>
-      <td class="num">${r.count.toLocaleString()}</td>
       <td style="padding:6px 12px;min-width:110px">
         <div style="display:flex;align-items:center;gap:6px">
           <div style="flex:0 0 ${Math.round(r.pct*2)}px;height:8px;background:${gc[r.grade]};border-radius:2px;opacity:.8"></div>
           <span style="font-size:10px;color:var(--text3)">${r.pct}%</span>
         </div>
       </td>
+      <td class="num">${r.count.toLocaleString()}</td>
     </tr>`).join('')}
     <tr style="border-top:1px solid var(--border2);font-weight:600">
-      <td colspan="5" style="color:var(--text2)">Нийт</td>
-      <td class="num">${total.toLocaleString()}</td>
+      <td colspan="4" style="color:var(--text2)">Нийт</td>
       <td></td>
+      <td class="num">${total.toLocaleString()}</td>
     </tr>
     </tbody>
   </table>`;
@@ -2021,7 +1940,7 @@ function renderConvTable() {
       .attr('fill', gc[r.grade])
       .on('mousemove', ev => tip(ev, `${r.grade} · ${r.label}`, [
         ['Анхны оноо', r.rawMin != null ? `${r.rawMin}/${r.maxRaw} – ${r.rawMax}/${r.maxRaw}` : '—'],
-        ['Scaled оноо', `${r.min800}–${r.max800}`],
+        ['Хэмжээст оноо', `${r.min800}–${r.max800}`],
         ['100-аас', `${r.min100}%–${r.max100}%`],
         ['Шалгуулагч', r.count.toLocaleString()],
         ['Хувь', r.pct+'%'],

@@ -144,7 +144,7 @@ tab1, tab_map, tab2, tab3, tab4 = st.tabs(
 # TAB 1 — Score distribution per subject
 # ════════════════════════════════════════════════════════════════════════════
 with tab1:
-    st.subheader("Хичээл тус бүрийн оноо хуваарилалт")
+    st.subheader("Хичээл тус бүрийн оноо тархалт")
 
     chart_type = st.radio(
         "Графикийн төрөл",
@@ -167,7 +167,7 @@ with tab1:
             category_orders={"subject_short": subject_order},
             color="subject_short",
             points=False,
-            labels={"subject_short": "Хичээл", "scaled_score": "Scaled оноо"},
+            labels={"subject_short": "Хичээл", "scaled_score": "Хэмжээст оноо"},
             height=500,
         )
         fig.update_layout(showlegend=False, xaxis_title=None)
@@ -180,7 +180,7 @@ with tab1:
             category_orders={"subject_short": subject_order},
             color="subject_short",
             box=True,
-            labels={"subject_short": "Хичээл", "scaled_score": "Scaled оноо"},
+            labels={"subject_short": "Хичээл", "scaled_score": "Хэмжээст оноо"},
             height=500,
         )
         fig.update_layout(showlegend=False, xaxis_title=None)
@@ -193,7 +193,7 @@ with tab1:
             facet_col_wrap=5,
             color="subject_short",
             nbins=30,
-            labels={"scaled_score": "Scaled оноо", "subject_short": "Хичээл"},
+            labels={"scaled_score": "Хэмжээст оноо", "subject_short": "Хичээл"},
             height=600,
         )
         fig.update_layout(showlegend=False)
@@ -207,7 +207,7 @@ with tab1:
 
     st.info(
         "**D-** нь хамгийн доод тэнцэх дүн юм. "
-        "Scaled оноогоор **≈400 / 800** буюу **50%** тэнцэх босго болно. "
+        "Хэмжээст оноогоор **≈400 / 800** буюу **50%** тэнцэх босго болно. "
         "Хичээл бүрийн цэвэр асуулт тоо өөр тул хамгийн бага зөв хариулт тоо ялгаатай."
     )
 
@@ -217,7 +217,7 @@ with tab1:
         scaled_pct = t["scaled"] / 800 * 100
         thresh_rows.append({
             "Хичээл": subj_short,
-            "Хамгийн бага scaled оноо": t["scaled"],
+            "Хамгийн бага хэмжээст оноо": t["scaled"],
             "800-аас хувь (%)": f"{scaled_pct:.1f}%",
             "Хамгийн бага цэвэр оноо": t["raw"],
             "Нийт асуулт": t["max_raw"],
@@ -276,7 +276,7 @@ with tab_map:
 
     map_metric = st.radio(
         "Харуулах үзүүлэлт",
-        ["Дундаж scaled оноо", "Тэнцсэн хувь (%)", "Нийт шалгуулагч"],
+        ["Дундаж хэмжээст оноо", "Тэнцсэн хувь (%)", "Нийт шалгуулагч"],
         horizontal=True,
     )
 
@@ -291,7 +291,7 @@ with tab_map:
     if map_subject != "Бүгд хичээл":
         map_df = map_df[map_df["subject"] == map_subject]
 
-    if map_metric == "Дундаж scaled оноо":
+    if map_metric == "Дундаж хэмжээст оноо":
         state_vals = map_df.groupby("state")["scaled_score"].mean().reset_index()
         state_vals.columns = ["state", "value"]
         color_label = "Дундаж оноо"
@@ -489,7 +489,7 @@ with tab4:
             "rank": "Эрэмбэ",
             "reg_number": "Бүртгэлийн дугаар",
             "raw_score": "Цэвэр оноо",
-            "scaled_score": "Scaled оноо",
+            "scaled_score": "Хэмжээст оноо",
             "percentile": "Хувь тооцоо",
             "grade": "Дүн",
         })
