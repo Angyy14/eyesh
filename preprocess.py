@@ -151,7 +151,8 @@ for state in states:
         total = len(s)
         if total == 0:
             continue
-        sc = s["scaled_score"]
+        max_raw = PASS_THRESHOLDS[short]["max_raw"]
+        raw_pct = s["raw_score"] / max_raw * 100
         grade_heatmap.append({
             "state":        state,
             "subject":      short,
@@ -159,9 +160,9 @@ for state in states:
             "pass_rate":    round(float((s["grade"] != "F").sum()) / total * 100, 1),
             "fail_rate":    round(float((s["grade"] == "F").sum()) / total * 100, 1),
             "a_rate":       round(float(((s["grade"] == "A") | (s["grade"] == "A-")).sum()) / total * 100, 1),
-            "above50_rate": round(float((sc >= 400).sum()) / total * 100, 1),  # 400/800 = 50%
-            "above70_rate": round(float((sc >= 560).sum()) / total * 100, 1),  # 560/800 = 70%
-            "above90_rate": round(float((sc >= 720).sum()) / total * 100, 1),  # 720/800 = 90%
+            "above50_rate": round(float((raw_pct >= 50).sum()) / total * 100, 1),
+            "above70_rate": round(float((raw_pct >= 70).sum()) / total * 100, 1),
+            "above90_rate": round(float((raw_pct >= 90).sum()) / total * 100, 1),
         })
 
 # ── Raw score stats by subject ────────────────────────────────────────────────
@@ -175,13 +176,20 @@ for long, short in SUBJECT_LABELS.items():
             "max_raw": PASS_THRESHOLDS[short]["max_raw"],
         }
 
-# ── Raw heatmap: state × subject avg raw score ────────────────────────────────
+# ── Raw heatmap: state × subject avg/min/max raw score ───────────────────────
 raw_heatmap = []
 for state in states:
     for long, short in SUBJECT_LABELS.items():
-        avg = df[(df["state"] == state) & (df["subject"] == long)]["raw_score"].mean()
-        if not np.isnan(avg):
-            raw_heatmap.append({"state": state, "subject": short, "avg_raw": round(float(avg), 2)})
+        sub = df[(df["state"] == state) & (df["subject"] == long)]["raw_score"].dropna()
+        if len(sub) > 0:
+            mr = PASS_THRESHOLDS[short]["max_raw"]
+            raw_heatmap.append({
+                "state":   state,
+                "subject": short,
+                "avg_raw": round(float(sub.mean()), 2),
+                "min_pct": round(float(sub.min() / mr * 100), 1),
+                "max_pct": round(float(sub.max() / mr * 100), 1),
+            })
 
 # ── Grade boundaries: per subject × grade, scaled + raw min/max ───────────────
 grade_boundaries = {}
@@ -207,6 +215,37 @@ for long, short in SUBJECT_LABELS.items():
                 "pct":     round(len(rows) / total * 100, 1),
             }
     grade_boundaries[short] = bounds
+
+# ── Raw score band distributions (10-point bands, 0–100) ─────────────────────
+# Normalize each student's raw_score by their subject's max_raw → 0–100 scale.
+BAND_LABELS = ['0–10','10–20','20–30','30–40','40–50','50–60','60–70','70–80','80–90','90–100']
+
+df["raw_pct_norm"] = np.nan
+for long, short in SUBJECT_LABELS.items():
+    mask = df["subject"] == long
+    df.loc[mask, "raw_pct_norm"] = pd.to_numeric(df.loc[mask, "raw_score"], errors="coerce") / PASS_THRESHOLDS[short]["max_raw"] * 100
+
+raw_band_subject = []
+for long, short in SUBJECT_LABELS.items():
+    subj_df = df[df["subject"] == long]
+    total   = len(subj_df)
+    pct     = subj_df["raw_pct_norm"]
+    for i, label in enumerate(BAND_LABELS):
+        lo, hi  = i * 10, (i + 1) * 10
+        count   = int((pct >= lo).sum() if i == 9 else ((pct >= lo) & (pct < hi)).sum())
+        raw_band_subject.append({"subject": short, "band": label, "count": count,
+                                  "pct": round(count / total * 100, 2) if total else 0})
+
+raw_band_state = []
+for state in states:
+    state_df = df[df["state"] == state]
+    total    = len(state_df)
+    pct      = state_df["raw_pct_norm"]
+    for i, label in enumerate(BAND_LABELS):
+        lo, hi  = i * 10, (i + 1) * 10
+        count   = int((pct >= lo).sum() if i == 9 else ((pct >= lo) & (pct < hi)).sum())
+        raw_band_state.append({"state": state, "band": label, "count": count,
+                                "pct": round(count / total * 100, 2) if total else 0})
 
 # ── University admission thresholds ──────────────────────────────────────────
 UNIVERSITY_THRESHOLDS = {
@@ -255,8 +294,11 @@ out = {
     "histogram":     histogram,
     "raw_histogram": raw_histogram,
     "heatmap":       heatmap,
-    "grade_subject": grade_subject,
-    "grade_state":   grade_state,
+    "grade_subject":     grade_subject,
+    "grade_state":       grade_state,
+    "raw_band_subject":  raw_band_subject,
+    "raw_band_state":    raw_band_state,
+    "band_labels":       BAND_LABELS,
     "map_data":      map_data,
     "thresholds":    thresholds,
     "raw_stats":     raw_stats,

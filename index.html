@@ -205,7 +205,6 @@ tr:hover td{background:var(--surface2)}
     <div class="logo">2026 <em>ЭЕШ</em></div>
     <div class="pill">Элсэлтийн Ерөнхий Шалгалт</div>
   </div>
-  <div class="hdr-meta">65,322 бичлэг &nbsp;·&nbsp; 10 хичээл &nbsp;·&nbsp; 22 аймаг</div>
 </header>
 
 <!-- FILTERS -->
@@ -278,8 +277,7 @@ tr:hover td{background:var(--surface2)}
         <div><div class="card-title">Хичээл тус бүрийн оноо тархалт</div><div class="card-sub">Улаан зааг = тэнцэх босго · цэгэн шугам = дундаж</div></div>
         <div class="segs">
           <button class="seg act" onclick="setDistScale('800',this)">800 оноо</button>
-          <button class="seg"     onclick="setDistScale('100',this)">100 хувь (хэмжээст)</button>
-          <button class="seg"     onclick="setDistScale('raw',this)">Цэвэр оноо (%)</button>
+          <button class="seg"     onclick="setDistScale('raw',this)">Цэвэр оноо</button>
         </div>
       </div>
       <div id="dist-wrap"></div>
@@ -293,9 +291,11 @@ tr:hover td{background:var(--surface2)}
         <div><div class="card-title">Аймаг × Хичээл — харьцуулалт</div><div class="card-sub">Метрик сонгон аймгуудыг харьцуулна</div></div>
         <div class="segs">
           <button class="seg act" onclick="setHmMetric('avg',this)">Дундаж оноо</button>
-          <button class="seg"     onclick="setHmMetric('above50_rate',this)">50%+ давсан</button>
-          <button class="seg"     onclick="setHmMetric('above70_rate',this)">70%+ давсан</button>
-          <button class="seg"     onclick="setHmMetric('above90_rate',this)">90%+ давсан</button>
+          <button class="seg"     onclick="setHmMetric('min_pct',this)">Хамгийн бага</button>
+          <button class="seg"     onclick="setHmMetric('max_pct',this)">Хамгийн их</button>
+          <button class="seg"     onclick="setHmMetric('above50_rate',this)">50+ давсан</button>
+          <button class="seg"     onclick="setHmMetric('above70_rate',this)">70+ давсан</button>
+          <button class="seg"     onclick="setHmMetric('above90_rate',this)">90+ давсан</button>
           <button class="seg"     onclick="setHmMetric('fail_rate',this)">Босго даваагүй</button>
         </div>
       </div>
@@ -1030,13 +1030,14 @@ function renderMapRanking(lookup, lbl, subjFiltered) {
     <div style="font-size:11px;color:var(--text3)">${reliable.length} аймаг · ${flagged.length > 0 ? flagged.length+' аймаг цөөн өгөгдөлтэй' : ''}</div>`;
   card.appendChild(hdr);
 
+  const showCountCol = mapMetric !== 'count';
   const tbl = document.createElement('table');
   tbl.innerHTML = `<thead><tr>
     <th style="width:36px">#</th>
     <th>Аймаг / Дүүрэг</th>
     <th>${colLbl}</th>
     <th style="width:200px"></th>
-    <th style="width:80px;text-align:right">Шалгуулагч</th>
+    ${showCountCol ? '<th style="width:80px;text-align:right">Шалгуулагч</th>' : ''}
   </tr></thead>`;
 
   const tbody = document.createElement('tbody');
@@ -1051,13 +1052,13 @@ function renderMapRanking(lookup, lbl, subjFiltered) {
       <td style="font-weight:500">${v.state}</td>
       <td class="num" style="font-weight:700;font-size:13px;color:${mapMetric==='fail_rate'?'#dc2626':'#1e40af'}">${fmtVal(v)}</td>
       <td><div style="height:6px;border-radius:3px;background:${barColor};width:${barW}px;opacity:.7"></div></td>
-      <td class="num" style="text-align:right;color:var(--text3)">${(subjFiltered ? v.n : v.md.count).toLocaleString()}</td>`;
+      ${showCountCol ? `<td class="num" style="text-align:right;color:var(--text3)">${(subjFiltered ? v.n : v.md.count).toLocaleString()}</td>` : ''}`;
     tbody.appendChild(tr);
   });
 
   if (flagged.length > 0) {
     const sep = document.createElement('tr');
-    sep.innerHTML = `<td colspan="5" style="padding:6px 12px;font-size:10px;color:var(--text3);background:var(--bg2);border-top:2px solid var(--border)">⚠ Дараах аймгуудад шалгуулагч ${MIN_N}-аас цөөн байгаа тул дундаж оноо найдвартай биш</td>`;
+    sep.innerHTML = `<td colspan="${showCountCol?5:4}" style="padding:6px 12px;font-size:10px;color:var(--text3);background:var(--bg2);border-top:2px solid var(--border)">⚠ Дараах аймгуудад шалгуулагч ${MIN_N}-аас цөөн байгаа тул дундаж оноо найдвартай биш</td>`;
     tbody.appendChild(sep);
     flagged.forEach(v => {
       const tr = document.createElement('tr');
@@ -1165,7 +1166,7 @@ function renderHistogram(wrap) {
       })
       .attr('opacity', 0.85)
       .on('mousemove', (ev, d) => tip(ev, s, [
-        ['Оноо', isRaw ? `${d[0].toFixed(1)}–${d[1].toFixed(1)}%` : (use100 ? `${(d[0]/8).toFixed(1)}–${(d[1]/8).toFixed(1)}%` : `${d[0].toFixed(0)}–${d[1].toFixed(0)}`)],
+        ['Оноо', isRaw ? `${d[0].toFixed(1)}–${d[1].toFixed(1)} /100` : (use100 ? `${(d[0]/8).toFixed(1)}–${(d[1]/8).toFixed(1)}%` : `${d[0].toFixed(0)}–${d[1].toFixed(0)}`)],
         ['Шалгуулагч', d[2].toLocaleString()],
         ['Нийтийн %', (d[2] / h.stats.n * 100).toFixed(1) + '%'],
       ])).on('mouseout', untip);
@@ -1177,7 +1178,7 @@ function renderHistogram(wrap) {
         .attr('stroke', '#dc2626').attr('stroke-width', 1.8).attr('stroke-dasharray', '5,3');
       g.append('text').attr('x', tx + 4).attr('y', -2)
         .attr('font-size', '9px').attr('fill', '#dc2626')
-        .text(isRaw ? `Босго ${thr.raw_pct}%` : (use100 ? `Босго ${(thr.scaled/8).toFixed(1)}%` : `Босго ${thr.scaled}`));
+        .text(isRaw ? `Босго ${thr.raw_pct}/100` : (use100 ? `Босго ${(thr.scaled/8).toFixed(1)}%` : `Босго ${thr.scaled}`));
     }
 
     // Mean line
@@ -1186,8 +1187,8 @@ function renderHistogram(wrap) {
       .attr('stroke', col).attr('stroke-width', 1.5).attr('stroke-dasharray', '3,3').attr('opacity', .8);
 
     // Title + stats
-    const meanDisp = isRaw ? h.stats.mean.toFixed(1)+'%' : (use100 ? (h.stats.mean/8).toFixed(1)+'%' : h.stats.mean.toFixed(0));
-    const medDisp  = isRaw ? h.stats.median.toFixed(1)+'%' : (use100 ? (h.stats.median/8).toFixed(1)+'%' : h.stats.median.toFixed(0));
+    const meanDisp = isRaw ? h.stats.mean.toFixed(1)+'/100' : (use100 ? (h.stats.mean/8).toFixed(1)+'%' : h.stats.mean.toFixed(0));
+    const medDisp  = isRaw ? h.stats.median.toFixed(1)+'/100' : (use100 ? (h.stats.median/8).toFixed(1)+'%' : h.stats.median.toFixed(0));
     const failPct  = D.grade_subject.find(r=>r.subject===s&&r.grade==='F')?.pct||0;
     g.append('text').attr('x', 0).attr('y', -22)
       .attr('font-size', '13px').attr('font-weight', '600').attr('fill', col).text(s);
@@ -1196,7 +1197,7 @@ function renderHistogram(wrap) {
       .text(`n=${h.stats.n.toLocaleString()}  ·  дундаж=${meanDisp}  ·  медиан=${medDisp}  ·  тэнцэхгүй=${failPct.toFixed(1)}%`);
 
     // X axis
-    const tickFmt = (isRaw || use100) ? d => d+'%' : d => d;
+    const tickFmt = isRaw ? d => d : (use100 ? d => d+'%' : d => d);
     g.append('g').attr('transform', `translate(0,${H})`)
       .call(d3.axisBottom(xSc).ticks(8).tickFormat(tickFmt).tickSize(4))
       .call(gr => {
@@ -1216,7 +1217,7 @@ function renderHistogram(wrap) {
     // X axis label
     g.append('text').attr('x', W/2).attr('y', H + 38)
       .attr('text-anchor','middle').attr('font-size','10px').attr('fill','#7a8fa8')
-      .text(isRaw ? 'Цэвэр оноо — зөв хариулсан асуултын хувь (%)' : (use100 ? 'Хэмжээст оноо (100% хувиар — 200=25%, 400=50%, 800=100%)' : 'Хэмжээст оноо (200–800)'));
+      .text(isRaw ? 'Цэвэр оноо (100-аас — хэмжээст тэгшитгэлгүй)' : (use100 ? 'Хэмжээст оноо (100% хувиар — 200=25%, 400=50%, 800=100%)' : 'Хэмжээст оноо (200–800)'));
     // Y axis label
     g.append('text').attr('transform','rotate(-90)').attr('x',-H/2).attr('y',-44)
       .attr('text-anchor','middle').attr('font-size','10px').attr('fill','#7a8fa8')
@@ -1231,7 +1232,108 @@ function renderHistogram(wrap) {
     <span style="display:flex;align-items:center;gap:5px"><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5,3"/></svg> Тэнцэх босго</span>
     <span style="display:flex;align-items:center;gap:5px"><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="#4f8ef7" stroke-width="1.5" stroke-dasharray="3,3"/></svg> Дундаж оноо</span>
     ${use100 ? '<span style="color:#7a8fa8">100% масштаб: хэмжээст оноог 8-д хуваасан (400/800 = 50% · 640/800 = 80%)</span>' : ''}
-    ${isRaw ? '<span style="color:#7a8fa8">Цэвэр оноо: хичээл тус бүрийн нийт асуултаас хэдэн хувийг зөв хариулсан — хэмжээст онооны адил тэгшитгээгүй</span>' : ''}`;
+    ${isRaw ? '<span style="color:#7a8fa8">Цэвэр оноо: хичээл бүрийн нийт асуултаас хэдийг зөв хариулсан (100-аас) — хэмжээст тэгшитгэлгүй</span>' : ''}`;
+  wrap.appendChild(leg);
+}
+
+function renderHistogramDual(wrap) {
+  // Overlays raw (0–100) and scaled÷8 (25–100) on a shared 0–100 axis.
+  const subjs = D.meta.subjects.filter(s => selSubjs.has(s));
+  if (!subjs.length) return;
+
+  const fullW = wrap.offsetWidth || 860;
+  const M = {top:36, right:20, bottom:44, left:58};
+  const W = fullW - M.left - M.right;
+  const H = 200;
+
+  subjs.forEach(s => {
+    const hRaw   = D.raw_histogram?.[s];
+    const hScl   = D.histogram?.[s];
+    if (!hRaw || !hScl) return;
+    const col = SUBJ_COLORS[D.meta.subjects.indexOf(s) % SUBJ_COLORS.length];
+    const thr = D.thresholds.find(t => t.subject === s);
+
+    const container = d3.select(wrap).append('svg')
+      .attr('width', fullW).attr('height', H + M.top + M.bottom)
+      .style('display','block').style('margin-bottom','4px');
+    const g = container.append('g').attr('transform', `translate(${M.left},${M.top})`);
+
+    const xSc = d3.scaleLinear().domain([0, 100]).range([0, W]);
+    // y scale: max across both histograms
+    const maxCount = Math.max(d3.max(hRaw.bins, b=>b[2]), d3.max(hScl.bins, b=>b[2]));
+    const ySc = d3.scaleLinear().domain([0, maxCount * 1.04]).range([H, 0]);
+
+    // Grid lines
+    g.selectAll('line.gy').data(ySc.ticks(4)).join('line').attr('class','gy')
+      .attr('x1',0).attr('x2',W).attr('y1',d=>ySc(d)).attr('y2',d=>ySc(d))
+      .attr('stroke', d=>d===0?'#c4cedf':'#dde3ef')
+      .attr('stroke-width', d=>d===0?1.5:0.5)
+      .attr('stroke-dasharray', d=>d===0?null:'2,4');
+
+    // Scaled÷8 bars (background, lighter)
+    const sclBinPx = xSc(hScl.bins[0][1]/8) - xSc(hScl.bins[0][0]/8);
+    g.selectAll('rect.bs').data(hScl.bins).join('rect').attr('class','bs')
+      .attr('x', d=>xSc(d[0]/8)+1).attr('y', d=>ySc(d[2]))
+      .attr('width', Math.max(2, sclBinPx-2)).attr('height', d=>H-ySc(d[2]))
+      .attr('fill', '#94a3b8').attr('opacity', 0.35)
+      .on('mousemove',(ev,d)=>tip(ev,s,[
+        ['Хэмжээст (÷8)',`${(d[0]/8).toFixed(1)}–${(d[1]/8).toFixed(1)}`],
+        ['Шалгуулагч',d[2].toLocaleString()],
+      ])).on('mouseout',untip);
+
+    // Raw bars (foreground, solid)
+    const rawBinPx = xSc(hRaw.bins[0][1]) - xSc(hRaw.bins[0][0]);
+    g.selectAll('rect.br').data(hRaw.bins).join('rect').attr('class','br')
+      .attr('x', d=>xSc(d[0])+1).attr('y', d=>ySc(d[2]))
+      .attr('width', Math.max(2, rawBinPx-2)).attr('height', d=>H-ySc(d[2]))
+      .attr('fill', d=>{ const mid=(d[0]+d[1])/2; return (thr&&mid<thr.raw_pct)?'rgba(239,68,68,.75)':col; })
+      .attr('opacity', 0.8)
+      .on('mousemove',(ev,d)=>tip(ev,s,[
+        ['Цэвэр оноо',`${d[0].toFixed(1)}–${d[1].toFixed(1)}/100`],
+        ['Шалгуулагч',d[2].toLocaleString()],
+      ])).on('mouseout',untip);
+
+    // Threshold lines
+    if (thr) {
+      const txR = xSc(thr.raw_pct);
+      g.append('line').attr('x1',txR).attr('x2',txR).attr('y1',-12).attr('y2',H)
+        .attr('stroke','#dc2626').attr('stroke-width',1.8).attr('stroke-dasharray','5,3');
+      g.append('text').attr('x',txR+3).attr('y',-2).attr('font-size','8px').attr('fill','#dc2626')
+        .text(`Босго ${thr.raw_pct}/100`);
+    }
+
+    // Mean lines
+    const mxR = xSc(hRaw.stats.mean);
+    g.append('line').attr('x1',mxR).attr('x2',mxR).attr('y1',0).attr('y2',H)
+      .attr('stroke',col).attr('stroke-width',1.5).attr('stroke-dasharray','3,3').attr('opacity',.8);
+    const mxS = xSc(hScl.stats.mean/8);
+    g.append('line').attr('x1',mxS).attr('x2',mxS).attr('y1',0).attr('y2',H)
+      .attr('stroke','#94a3b8').attr('stroke-width',1.2).attr('stroke-dasharray','3,3').attr('opacity',.7);
+
+    // Title
+    const failPct = D.grade_subject.find(r=>r.subject===s&&r.grade==='F')?.pct||0;
+    g.append('text').attr('x',0).attr('y',-22).attr('font-size','13px').attr('font-weight','600').attr('fill',col).text(s);
+    g.append('text').attr('x',0).attr('y',-9).attr('font-size','10px').attr('fill','#4a5d7a')
+      .text(`цэвэр дундаж=${hRaw.stats.mean.toFixed(1)}/100  ·  хэмжээст дундаж=${(hScl.stats.mean/8).toFixed(1)}/100  ·  тэнцэхгүй=${failPct.toFixed(1)}%`);
+
+    g.append('g').attr('transform',`translate(0,${H})`)
+      .call(d3.axisBottom(xSc).ticks(8).tickFormat(d=>d).tickSize(4))
+      .call(gr=>{gr.select('.domain').attr('stroke','#c4cedf');gr.selectAll('text').attr('fill','#4a5d7a').attr('font-size','10px');gr.selectAll('.tick line').attr('stroke','#c4cedf');});
+    g.append('g').call(d3.axisLeft(ySc).ticks(4).tickSize(4))
+      .call(gr=>{gr.select('.domain').attr('stroke','#c4cedf');gr.selectAll('text').attr('fill','#4a5d7a').attr('font-size','10px');gr.selectAll('.tick line').attr('stroke','#c4cedf');});
+    g.append('text').attr('x',W/2).attr('y',H+38).attr('text-anchor','middle').attr('font-size','10px').attr('fill','#7a8fa8')
+      .text('Оноо (0–100)');
+    g.append('text').attr('transform','rotate(-90)').attr('x',-H/2).attr('y',-44)
+      .attr('text-anchor','middle').attr('font-size','10px').attr('fill','#7a8fa8').text('Шалгуулагч тоо');
+  });
+
+  // Legend
+  const leg = document.createElement('div');
+  leg.style.cssText='display:flex;gap:20px;padding:10px 0 4px;font-size:11px;color:#4a5d7a;flex-wrap:wrap';
+  leg.innerHTML=`
+    <span style="display:flex;align-items:center;gap:5px"><svg width="18" height="10"><rect width="18" height="10" fill="${SUBJ_COLORS[0]}" opacity=".8" rx="2"/></svg> Цэвэр оноо (100-аас)</span>
+    <span style="display:flex;align-items:center;gap:5px"><svg width="18" height="10"><rect width="18" height="10" fill="#94a3b8" opacity=".35" rx="2"/></svg> Хэмжээст оноо ÷8 (харьцуулалтын)</span>
+    <span style="display:flex;align-items:center;gap:5px"><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5,3"/></svg> Тэнцэх босго (цэвэр)</span>`;
   wrap.appendChild(leg);
 }
 
@@ -1312,25 +1414,43 @@ function renderHeatmap(extWrap) {
 
   const isAvg  = hmMetric==='avg';
   const isFail = hmMetric==='fail_rate';
+  const isRawMetric = isAvg || hmMetric==='min_pct' || hmMetric==='max_pct';
+
+  // Build raw-score lookup: state → subject → {avg, min_pct, max_pct}
+  const maxRawBySubj = Object.fromEntries((D.thresholds||[]).map(t=>[t.subject, t.max_raw]));
+  const rawLookup = {};
+  (D.raw_heatmap||[]).forEach(r => {
+    if (!rawLookup[r.state]) rawLookup[r.state] = {};
+    rawLookup[r.state][r.subject] = {
+      avg: r.avg_raw / (maxRawBySubj[r.subject] || 1) * 100,
+      min_pct: r.min_pct,
+      max_pct: r.max_pct,
+    };
+  });
 
   let cellData;
-  if (isAvg) {
+  if (isRawMetric) {
     cellData = D.heatmap.filter(d=>states.includes(d.state)&&subjs.includes(d.subject));
   } else {
     cellData = (D.grade_heatmap||[]).filter(d=>states.includes(d.state)&&subjs.includes(d.subject));
   }
-  const getValue = d => isAvg ? d.avg/8 : d[hmMetric];
+  const getValue = d => {
+    if (isRawMetric) return rawLookup[d.state]?.[d.subject]?.[hmMetric==='avg'?'avg':hmMetric] ?? null;
+    return d[hmMetric];
+  };
   const vals = cellData.map(getValue).filter(v=>v!=null);
   if (!vals.length) return;
 
   const metricTitles = {
-    avg:          'Дундаж оноо (100-аас)',
+    avg:          'Дундаж цэвэр оноо (100-аас)',
+    min_pct:      'Хамгийн бага оноо (100-аас)',
+    max_pct:      'Хамгийн их оноо (100-аас)',
     pass_rate:    'Босго давсан %',
     fail_rate:    'Босго даваагүй %',
     a_rate:       'A/A- хувь %',
-    above50_rate: '50%+ (≥400) давсан %',
-    above70_rate: '70%+ (≥560) давсан %',
-    above90_rate: '90%+ (≥720) давсан %',
+    above50_rate: 'Цэвэр оноо ≥50/100 давсан %',
+    above70_rate: 'Цэвэр оноо ≥70/100 давсан %',
+    above90_rate: 'Цэвэр оноо ≥90/100 давсан %',
   };
 
   const M={top:8,right:20,bottom:80,left:170};
@@ -1354,7 +1474,8 @@ function renderHeatmap(extWrap) {
     .attr('fill',d=>{ const v=getValue(d); return v!=null ? cSc(v) : '#e8ecf5'; })
     .on('mousemove',(ev,d)=>{
       const v=getValue(d);
-      tip(ev,`${d.state} · ${d.subject}`,[[metricTitles[hmMetric], v?.toFixed(1)+'%']]);
+      const fmt = isRawMetric ? v?.toFixed(1)+'/100' : v?.toFixed(1)+'%';
+      tip(ev,`${d.state} · ${d.subject}`,[[metricTitles[hmMetric], fmt]]);
     }).on('mouseout',untip);
 
   if(cW>=44) svg.selectAll('text.cv').data(cellData).join('text').attr('class','cv')
@@ -1363,7 +1484,7 @@ function renderHeatmap(extWrap) {
     .attr('font-size',Math.min(10,cH*.38)+'px')
     .attr('fill','rgba(255,255,255,.92)')
     .attr('pointer-events','none')
-    .text(d=>{ const v=getValue(d); return v!=null?v.toFixed(1)+'%':''; });
+    .text(d=>{ const v=getValue(d); return v!=null ? (isRawMetric ? v.toFixed(1) : v.toFixed(1)+'%') : ''; });
 
   svg.append('g').attr('transform',`translate(0,${H})`).call(d3.axisBottom(xSc).tickSize(0))
     .call(g=>{g.select('.domain').remove();
@@ -1387,29 +1508,34 @@ function renderGrades() {
   gradeView==='subj' ? renderGradesBySubj(wrap) : renderGradesByState(wrap);
 }
 
-function stackedBar(wrap, domainKey, domainVals, sourceArr, getKey, bottom, rotate, fontSize) {
+function stackedBar(wrap, domainKey, domainVals, sourceArr, getKey, bottom, rotate, fontSize, keys, colors, dataKey) {
+  keys    = keys    || GRADE_ORDER;
+  colors  = colors  || GRADE_COLORS;
+  dataKey = dataKey || 'grade';
+  const colorOf = k => Array.isArray(colors) ? colors[keys.indexOf(k)] : (colors[k] || '#ccc');
+
   const M={top:10,right:16,bottom,left:60};
-  const W=(wrap.offsetWidth||860)-M.left-M.right, H=520-M.top-M.bottom;
+  const W=(wrap.offsetWidth||860)-M.left-M.right, H=700-M.top-M.bottom;
   const svg=d3.select(wrap).append('svg').attr('width',W+M.left+M.right).attr('height',H+M.top+M.bottom)
     .append('g').attr('transform',`translate(${M.left},${M.top})`);
 
   const data=domainVals.map(v=>{
     const row={[domainKey]:v};
-    GRADE_ORDER.forEach(g=>{ const m=sourceArr.find(r=>r[domainKey]===v&&r.grade===g); row[g]=m?m.pct:0; });
+    keys.forEach(k=>{ const m=sourceArr.find(r=>r[domainKey]===v&&r[dataKey]===k); row[k]=m?m.pct:0; });
     return row;
   });
 
   const xSc=d3.scaleBand().domain(domainVals).range([0,W]).padding(.18);
   const ySc=d3.scaleLinear().domain([0,100]).range([H,0]);
-  const stk=d3.stack().keys(GRADE_ORDER)(data);
+  const stk=d3.stack().keys(keys)(data);
 
-  svg.selectAll('g.gg').data(stk).join('g').attr('class','gg').attr('fill',d=>GRADE_COLORS[d.key])
+  svg.selectAll('g.gg').data(stk).join('g').attr('class','gg').attr('fill',d=>colorOf(d.key))
     .selectAll('rect').data(d=>d).join('rect')
     .attr('x',d=>xSc(d.data[domainKey])).attr('y',d=>ySc(d[1]))
     .attr('height',d=>Math.max(0,ySc(d[0])-ySc(d[1]))).attr('width',xSc.bandwidth())
     .on('mousemove',function(ev,d){
-      const g=d3.select(this.parentNode).datum().key;
-      tip(ev,d.data[domainKey],[['Дүн',g],['Хувь',(d[1]-d[0]).toFixed(1)+'%']]);
+      const k=d3.select(this.parentNode).datum().key;
+      tip(ev,d.data[domainKey],[[dataKey==='grade'?'Дүн':'Оноо',k],['Хувь',(d[1]-d[0]).toFixed(1)+'%']]);
     }).on('mouseout',untip);
 
   svg.append('g').attr('transform',`translate(0,${H})`)
@@ -1422,21 +1548,27 @@ function stackedBar(wrap, domainKey, domainVals, sourceArr, getKey, bottom, rota
       g.selectAll('line').attr('stroke','#dde3ef').attr('stroke-dasharray','2,5');
       g.selectAll('text').attr('fill','#7a8fa8').attr('font-size','10px');});
 
-  // grade legend
   const leg=document.createElement('div'); leg.className='legend';
-  GRADE_ORDER.forEach(g=>{
+  if (dataKey==='band') {
+    const note=document.createElement('div');
+    note.style.cssText='width:100%;font-size:11px;color:#4a5d7a;margin-bottom:6px;font-weight:500';
+    note.textContent='Цэвэр оноо (100-аас) — хичээл бүрийн нийт асуултаас зөв хариулсан тоог 100-д нормчилсон';
+    leg.appendChild(note);
+  }
+  keys.forEach(k=>{
     const el=document.createElement('div'); el.className='leg-item';
-    el.innerHTML=`<div class="leg-sw" style="background:${GRADE_COLORS[g]}"></div>${g}`;
+    el.innerHTML=`<div class="leg-sw" style="background:${colorOf(k)}"></div>${k}`;
     leg.appendChild(el);
   });
-  wrap.appendChild(leg);
+  wrap.insertBefore(leg, wrap.firstChild);
 }
 
+const BAND_COLORS = ['#7f1d1d','#dc2626','#ea580c','#d97706','#ca8a04','#84cc16','#22c55e','#10b981','#0891b2','#1d4ed8'];
 function renderGradesBySubj(wrap) {
-  stackedBar(wrap,'subject',D.meta.subjects.filter(s=>selSubjs.has(s)),D.grade_subject,'subject',70,-20,11.5);
+  stackedBar(wrap,'subject',D.meta.subjects.filter(s=>selSubjs.has(s)),D.raw_band_subject,'subject',70,-20,11.5, D.band_labels, BAND_COLORS, 'band');
 }
 function renderGradesByState(wrap) {
-  stackedBar(wrap,'state',D.meta.states.filter(s=>selStates.has(s)),D.grade_state,'state',120,-35,10);
+  stackedBar(wrap,'state',D.meta.states.filter(s=>selStates.has(s)),D.raw_band_state,'state',120,-35,10, D.band_labels, BAND_COLORS, 'band');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1548,18 +1680,25 @@ function renderThresholds() {
   const thr=D.thresholds.filter(t=>selSubjs.has(t.subject));
   if(!thr.length) return;
 
+  // Flex container: chart left, table right
+  const flex = document.createElement('div');
+  flex.style.cssText = 'display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap';
+  wrap.appendChild(flex);
+
+  const chartDiv = document.createElement('div');
+  flex.appendChild(chartDiv);
+
   const sorted=[...thr].sort((a,b)=>a.raw_pct-b.raw_pct);
   const M={top:8,right:180,bottom:40,left:100};
-  const W=Math.min(580,(wrap.offsetWidth||860))-M.left-M.right, H=sorted.length*38;
+  const W=Math.min(480,(wrap.offsetWidth||860)/2)-M.left-M.right, H=sorted.length*38;
 
-  const svg=d3.select(wrap).append('svg').attr('width',W+M.left+M.right).attr('height',H+M.top+M.bottom)
+  const svg=d3.select(chartDiv).append('svg').attr('width',W+M.left+M.right).attr('height',H+M.top+M.bottom)
     .append('g').attr('transform',`translate(${M.left},${M.top})`);
 
   const ySc=d3.scaleBand().domain(sorted.map(d=>d.subject)).range([0,H]).padding(.3);
   const xSc=d3.scaleLinear().domain([0,60]).range([0,W]);
   const cSc=d3.scaleSequential().domain([0,60]).interpolator(d3.interpolateRgb('#fca5a5','#991b1b'));
 
-  // grid
   svg.selectAll('line.g').data(xSc.ticks(6)).join('line').attr('class','g')
     .attr('x1',d=>xSc(d)).attr('x2',d=>xSc(d)).attr('y2',H).attr('stroke','#dde3ef').attr('stroke-dasharray','2,5');
 
@@ -1584,27 +1723,77 @@ function renderThresholds() {
   svg.append('text').attr('x',W/2).attr('y',H+34).attr('text-anchor','middle')
     .attr('font-size','10px').attr('fill','#7a8fa8').text('Зөв хариулсан асуултын хувь (%) — тэнцэх хамгийн бага');
 
-  // table
-  const t=document.createElement('div'); t.className='tbl-wrap';
-  t.innerHTML=`<table><thead><tr>
-    <th>Хичээл</th><th>Хэмжээст босго</th><th>800-аас %</th>
-    <th>Зөв хариулт</th><th>Цэвэр %</th><th>Дүн</th>
-  </tr></thead><tbody>${
-    D.thresholds.filter(t=>selSubjs.has(t.subject)).map(r=>`<tr>
-      <td>${r.subject}</td>
-      <td class="num">${r.scaled}</td>
-      <td class="num">${r.scaled_pct}%</td>
-      <td class="num">${r.raw}</td>
-      <td><div class="bcell"><div class="bfill" style="width:${r.raw_pct*2}px;background:${d3.interpolateRgb('#fca5a5','#991b1b')(r.raw_pct/60)}"></div><span class="num">${r.raw_pct}%</span></div></td>
-      <td style="color:#16a34a;font-weight:600">D-</td>
-    </tr>`).join('')
-  }</tbody></table>`;
+  // Filterable min/max table: every subject × province with individual min/max raw score
+  const subjectsShown = D.meta.subjects.filter(s=>selSubjs.has(s));
+  const statesShown   = D.meta.states.filter(s=>selStates.has(s));
+  const rawMap = {};
+  (D.raw_heatmap||[]).forEach(r=>{ rawMap[r.subject+'||'+r.state]=r; });
+
+  let tblRows = '';
+  subjectsShown.forEach(subj => {
+    const mr = D.thresholds.find(t=>t.subject===subj)?.max_raw || 1;
+    const subjRows = statesShown.map(s=>rawMap[subj+'||'+s]).filter(Boolean);
+    const overallMin = subjRows.length ? Math.min(...subjRows.map(r=>r.min_pct)) : '—';
+    const overallMax = subjRows.length ? Math.max(...subjRows.map(r=>r.max_pct)) : '—';
+    const overallAvg = subjRows.length ? (subjRows.reduce((s,r)=>s+r.avg_raw,0)/subjRows.length/mr*100).toFixed(1) : '—';
+
+    // Subject header row
+    tblRows += `<tr data-subj="${subj}" style="background:var(--bg2)">
+      <td colspan="4" style="padding:5px 8px;font-weight:700;font-size:11px;color:var(--text);border-top:2px solid var(--border2)">${subj}</td></tr>`;
+    // Нийт / overall row
+    tblRows += `<tr data-subj="${subj}" style="border-bottom:1px solid var(--border);background:rgba(99,102,241,.05)">
+      <td style="padding:4px 8px 4px 16px;font-weight:600;font-size:11px;color:var(--text)">Нийт</td>
+      <td style="padding:4px 8px;text-align:right;font-weight:700;color:#dc2626;font-size:11px">${overallMin}/100</td>
+      <td style="padding:4px 8px;text-align:right;font-weight:700;color:#16a34a;font-size:11px">${overallMax}/100</td>
+      <td style="padding:4px 8px;text-align:right;color:var(--text3);font-size:10px">${overallAvg} avg</td>
+    </tr>`;
+    // Province rows
+    statesShown.forEach(state => {
+      const r = rawMap[subj+'||'+state];
+      if (!r) return;
+      tblRows += `<tr data-subj="${subj}" style="border-bottom:1px solid var(--border)">
+        <td style="padding:4px 8px 4px 20px;color:var(--text2);font-size:11px">${state.replace(' аймаг','')}</td>
+        <td style="padding:4px 8px;text-align:right;font-weight:600;color:#dc2626;font-size:11px">${r.min_pct}/100</td>
+        <td style="padding:4px 8px;text-align:right;font-weight:600;color:#16a34a;font-size:11px">${r.max_pct}/100</td>
+        <td style="padding:4px 8px;text-align:right;color:var(--text3);font-size:10px">${(r.avg_raw/mr*100).toFixed(1)} avg</td>
+      </tr>`;
+    });
+  });
+
+  const tblDiv = document.createElement('div');
+  tblDiv.style.cssText = 'flex:1;min-width:300px';
+
+  // Filter buttons
+  const filterBtns = ['Бүгд', ...subjectsShown].map((s,i) =>
+    `<button class="seg${i===0?' act':''}" style="font-size:10px;padding:3px 8px" onclick="
+      this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('act'));
+      this.classList.add('act');
+      const subj=this.dataset.subj;
+      document.querySelectorAll('#thr-minmax-tbl tr[data-subj]').forEach(tr=>{
+        tr.style.display=(subj==='all'||tr.dataset.subj===subj)?'':'none';
+      });" data-subj="${i===0?'all':s}">${s}</button>`
+  ).join('');
+
+  tblDiv.innerHTML = `
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">${filterBtns}</div>
+    <div style="max-height:460px;overflow-y:auto;border:1px solid var(--border);border-radius:8px">
+      <table id="thr-minmax-tbl" style="width:100%;border-collapse:collapse">
+        <thead style="position:sticky;top:0;z-index:1;background:var(--bg2)"><tr>
+          <th style="text-align:left;padding:6px 8px;border-bottom:2px solid var(--border);font-size:11px">Аймаг</th>
+          <th style="padding:6px 8px;border-bottom:2px solid var(--border);color:#dc2626;font-size:11px">Бага</th>
+          <th style="padding:6px 8px;border-bottom:2px solid var(--border);color:#16a34a;font-size:11px">Их</th>
+          <th style="padding:6px 8px;border-bottom:2px solid var(--border);color:var(--text3);font-size:11px">Дундаж</th>
+        </tr></thead>
+        <tbody>${tblRows}</tbody>
+      </table>
+    </div>`;
+  flex.appendChild(tblDiv);
+
   // Qualifying score explanation box
   const explainDiv = document.createElement('div'); explainDiv.className='callout';
   explainDiv.style.marginTop='20px';
   explainDiv.innerHTML=`<strong>Их сургуульд элсэх оноо (100-аас):</strong> Хэмжээст оноо нь 200–800 хооронд байдаг. Тэнцэх доод босго нь бүх хичээлд ойролцоогоор <strong>400 / 800</strong> — энэ нь оноог 100-тай харьцуулбал <strong>50 / 100</strong>. Цэвэр асуултын хувьд хичээл тус бүр өөр: Математикт зөвхөн <strong>14%</strong> (14/99), Орос хэлд <strong>43%</strong> (43/100) зөв хариулсан нь тэнцэхэд хангалттай. Хэмжээст тооцох системийн улмаас ижил % зөв хариулт хичээлүүдийн хооронд ижил хэмжээст оноо өгдөггүй.`;
   wrap.appendChild(explainDiv);
-  wrap.appendChild(t);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1792,10 +1981,10 @@ function renderUnified() {
   }
 
   // ── 3. Онооны тархалт ─────────────────────────────────────────────────────
-  sec('Онооны тархалт', '— хичээл тус бүрийн хэмжээст оноо');
+  sec('Онооны тархалт', '— цэвэр оноо (тод) ба хэмжээст оноо÷8 (бүдэг) харьцуулалт');
   const histCard = document.createElement('div'); histCard.className='card';
   wrap.appendChild(histCard);
-  renderHistogram(histCard);
+  renderHistogramDual(histCard);
 
   // ── 4. Аймаг × Хичээл хамгийн дундаж оноо ──────────────────────────────────
   sec('Аймаг × Хичээл харьцуулалт', '— одоогийн метрик');
@@ -1893,7 +2082,6 @@ function renderConvTable() {
   tblWrap.innerHTML=`<table>
     <thead><tr>
       <th>Дүн</th>
-      <th>Утга</th>
       <th>Анхны оноо</th>
       <th>Хэмжээст оноо (800)</th>
       <th>Хувь</th>
@@ -1901,7 +2089,6 @@ function renderConvTable() {
     </tr></thead>
     <tbody>${rows.map(r=>`<tr style="${r.grade==='D-'?'background:rgba(234,179,8,.06);outline:1px solid #ca8a04;outline-offset:-1px':''}">
       <td><span style="display:inline-block;padding:2px 8px;border-radius:4px;font-weight:700;font-size:12px;background:${gc[r.grade]}22;color:${gc[r.grade]};border:1px solid ${gc[r.grade]}44">${r.grade}</span></td>
-      <td style="color:var(--text2)">${r.label}${r.grade==='D-'?' ✓':r.grade==='F'?' ✗':''}</td>
       <td class="num" style="font-weight:600;color:var(--text)">${r.rawMin != null ? `${r.rawMin}/${r.maxRaw} – ${r.rawMax}/${r.maxRaw}` : '—'}</td>
       <td class="num">${r.min800} – ${r.max800}</td>
       <td style="padding:6px 12px;min-width:110px">
@@ -1913,7 +2100,7 @@ function renderConvTable() {
       <td class="num">${r.count.toLocaleString()}</td>
     </tr>`).join('')}
     <tr style="border-top:1px solid var(--border2);font-weight:600">
-      <td colspan="4" style="color:var(--text2)">Нийт</td>
+      <td colspan="3" style="color:var(--text2)">Нийт</td>
       <td></td>
       <td class="num">${total.toLocaleString()}</td>
     </tr>
