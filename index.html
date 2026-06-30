@@ -1,0 +1,2078 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2026 ЭЕШ · Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f6fb;
+  --bg2:#edf0f7;
+  --surface:#ffffff;
+  --surface2:#f0f4fb;
+  --border:#dde3ef;
+  --border2:#c4cedf;
+  --text:#1a2640;
+  --text2:#4a5d7a;
+  --text3:#7a8fa8;
+  --accent:#2563eb;
+  --accent2:#1d4ed8;
+  --green:#16a34a;
+  --yellow:#b45309;
+  --red:#dc2626;
+}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+
+/* ── HEADER ── */
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;height:56px;
+  background:linear-gradient(90deg,#1e3a6e 0%,#2563eb 100%);
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:200;
+}
+.hdr-title{display:flex;align-items:center;gap:14px}
+.logo{font-size:17px;font-weight:700;letter-spacing:-.4px;color:#fff}
+.logo em{color:#93c5fd;font-style:normal}
+.pill{
+  font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;
+  padding:3px 9px;border-radius:20px;
+  background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#e0eaff;
+}
+.hdr-meta{font-size:11px;color:rgba(255,255,255,.65)}
+
+/* ── FILTER BAR ── */
+.fbar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 28px;
+  background:var(--bg2);border-bottom:1px solid var(--border);
+}
+.flabel{font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;white-space:nowrap}
+.dd{position:relative}
+.ddbtn{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 12px;min-width:150px;
+  background:var(--surface);border:1px solid var(--border2);border-radius:6px;
+  color:var(--text);font:500 12px/1 'Inter',sans-serif;cursor:pointer;
+  transition:border-color .15s;
+}
+.ddbtn:hover,.ddbtn.open{border-color:var(--accent)}
+.ddbtn .cnt{
+  margin-left:auto;font-size:10px;font-weight:700;
+  padding:1px 6px;border-radius:10px;
+  background:var(--accent);color:#fff;
+}
+.ddbtn .arrow{margin-left:2px;opacity:.5;font-size:10px;transition:transform .2s}
+.ddbtn.open .arrow{transform:rotate(180deg)}
+.ddmenu{
+  display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:300;
+  background:var(--surface);border:1px solid var(--border2);border-radius:8px;
+  padding:6px;min-width:200px;max-height:280px;overflow-y:auto;
+  box-shadow:0 8px 24px rgba(30,58,110,.15);
+}
+.ddmenu.open{display:block}
+.dditem{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 8px;border-radius:4px;cursor:pointer;font-size:12px;
+  transition:background .12s;
+}
+.dditem:hover{background:var(--surface2)}
+.dditem input[type=checkbox]{accent-color:var(--accent);width:13px;height:13px;cursor:pointer}
+.ddactions{
+  display:flex;gap:6px;padding:8px 6px 2px;border-top:1px solid var(--border);margin-top:4px;
+}
+.btnx{
+  font:11px 'Inter',sans-serif;padding:3px 8px;border-radius:4px;cursor:pointer;
+  border:1px solid var(--border2);background:var(--surface2);color:var(--text2);
+  transition:all .12s;
+}
+.btnx:hover{background:var(--border2);color:var(--text)}
+.reset{
+  margin-left:auto;font:12px 'Inter',sans-serif;padding:5px 12px;border-radius:6px;cursor:pointer;
+  border:1px solid var(--border2);background:transparent;color:var(--text2);transition:all .15s;
+}
+.reset:hover{background:var(--surface);color:var(--text)}
+
+/* ── KPI ── */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.kpi{background:var(--bg2);padding:18px 24px}
+.kpi-lbl{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px}
+.kpi-val{font-size:26px;font-weight:700;letter-spacing:-1px;line-height:1}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:5px}
+
+/* ── TABS ── */
+.tabnav{display:flex;padding:0 28px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.tabbtn{
+  font:500 12px 'Inter',sans-serif;color:var(--text2);
+  background:none;border:none;border-bottom:2px solid transparent;
+  padding:13px 16px;cursor:pointer;white-space:nowrap;transition:all .15s;
+}
+.tabbt:hover{color:var(--text)}
+.tabbtn.act{color:var(--accent2);border-bottom-color:var(--accent)}
+
+/* ── CONTENT ── */
+.wrap{padding:24px;max-width:1400px;margin:0 auto}
+.panel{display:none}.panel.act{display:block}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:20px}
+.card-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+.card-title{font-size:13px;font-weight:600;color:var(--text)}
+.card-sub{font-size:11px;color:var(--text3);margin-top:3px}
+.segs{display:flex;gap:6px;flex-wrap:wrap}
+.seg{
+  font:500 11px 'Inter',sans-serif;padding:4px 10px;border-radius:5px;cursor:pointer;
+  border:1px solid var(--border2);background:transparent;color:var(--text2);transition:all .12s;
+}
+.seg:hover{background:var(--surface2);color:var(--text)}
+.seg.act{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ── GRID ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+@media(max-width:780px){.g2{grid-template-columns:1fr}}
+
+/* ── SVG defaults ── */
+svg{display:block;overflow:visible}
+
+/* ── TOOLTIP ── */
+#tip{
+  position:fixed;pointer-events:none;z-index:9999;
+  background:var(--surface2);border:1px solid var(--border2);border-radius:8px;
+  padding:10px 14px;font-size:12px;min-width:160px;
+  box-shadow:0 6px 24px rgba(30,58,110,.15);
+  opacity:0;transition:opacity .12s;
+}
+#tip.vis{opacity:1}
+.tt-title{font-weight:600;font-size:13px;margin-bottom:6px;color:var(--text)}
+.tt-row{display:flex;justify-content:space-between;gap:16px;margin-top:3px}
+.tt-k{color:var(--text2)}.tt-v{font-weight:500}
+
+/* ── LEGEND ── */
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2)}
+.leg-sw{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow-x:auto;margin-top:20px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:8px 12px;font-size:10px;font-weight:600;color:var(--text3);
+   text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);
+   background:var(--surface);position:sticky;top:0}
+td{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--text)}
+tr:hover td{background:var(--surface2)}
+.num{font-variant-numeric:tabular-nums;font-weight:500}
+.bcell{display:flex;align-items:center;gap:8px}
+.bfill{height:5px;border-radius:3px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ── INSIGHTS STRIP ── */
+.ins-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.ins-card{background:var(--bg2);padding:14px 22px;border-left:3px solid transparent;transition:border-color .2s}
+.ins-card:hover{border-left-color:var(--accent)}
+.ins-icon{font-size:17px;margin-bottom:5px;line-height:1}
+.ins-lbl{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.ins-val{font-size:17px;font-weight:700;letter-spacing:-.4px;line-height:1.3;color:var(--text)}
+.ins-ctx{font-size:11px;color:var(--text3);margin-top:4px;line-height:1.5}
+
+/* ── CALLOUT ── */
+.callout{
+  background:rgba(37,99,235,.05);border:1px solid rgba(37,99,235,.18);
+  border-left:3px solid var(--accent);border-radius:0 6px 6px 0;
+  padding:10px 14px;margin-bottom:16px;font-size:12px;color:var(--text2);line-height:1.7;
+}
+.callout strong{color:var(--accent);font-weight:600}
+
+/* ── MEDALS GRID ── */
+.medals-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:4px}
+.medal-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+.medal-subj{font-size:10px;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.medal-row{display:flex;align-items:center;gap:10px;padding:3px 0}
+.medal-pos{font-size:13px;width:20px;text-align:center;flex-shrink:0}
+.medal-name{font-size:12px;color:var(--text);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.medal-score{font-size:12px;font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-title">
+    <div class="logo">2026 <em>ЭЕШ</em></div>
+    <div class="pill">Элсэлтийн Ерөнхий Шалгалт</div>
+  </div>
+  <div class="hdr-meta">65,322 бичлэг &nbsp;·&nbsp; 10 хичээл &nbsp;·&nbsp; 22 аймаг</div>
+</header>
+
+<!-- FILTERS -->
+<div class="fbar">
+  <span class="flabel">Шүүлт</span>
+
+  <div class="dd" id="dd-state">
+    <button class="ddbtn" onclick="toggleDD('dd-state')">
+      Аймаг / Дүүрэг <span class="cnt" id="cnt-state">22</span>
+      <span class="arrow">▼</span>
+    </button>
+    <div class="ddmenu" id="menu-state"></div>
+  </div>
+
+  <div class="dd" id="dd-subj">
+    <button class="ddbtn" onclick="toggleDD('dd-subj')">
+      Хичээл <span class="cnt" id="cnt-subj">10</span>
+      <span class="arrow">▼</span>
+    </button>
+    <div class="ddmenu" id="menu-subj"></div>
+  </div>
+
+  <button class="reset" onclick="resetFilters()">↺ Цэвэрлэх</button>
+</div>
+
+<!-- KPIs -->
+<div class="kpis">
+  <div class="kpi"><div class="kpi-lbl">Нийт шалгуулагч</div><div class="kpi-val" id="kv-n">—</div><div class="kpi-sub">Давхардалгүй тоо</div></div>
+  <div class="kpi"><div class="kpi-lbl">Нийт шалгалт</div><div class="kpi-val" id="kv-tests">—</div><div class="kpi-sub">Нийт хичээлийн шалгалт</div></div>
+  <div class="kpi"><div class="kpi-lbl">Дундаж оноо</div><div class="kpi-val" id="kv-avg">—</div><div class="kpi-sub">Scaled / 800</div></div>
+</div>
+
+<!-- TAB NAV -->
+<nav class="tabnav">
+  <button class="tabbtn act" data-tab="unified"      onclick="switchTab(this,'unified')">Нэгдсэн</button>
+  <button class="tabbtn"     data-tab="map"          onclick="switchTab(this,'map')">Газрын зураг</button>
+  <button class="tabbtn"     data-tab="dist"         onclick="switchTab(this,'dist')">Онооны тархалт</button>
+  <button class="tabbtn"     data-tab="heatmap"      onclick="switchTab(this,'heatmap')">Аймаг харьцуулалт</button>
+  <button class="tabbtn"     data-tab="grades"       onclick="switchTab(this,'grades')">Дүн</button>
+  <button class="tabbtn"     data-tab="thresholds"   onclick="switchTab(this,'thresholds')">Тэнцэх босго</button>
+  <button class="tabbtn"     data-tab="analysis"     onclick="switchTab(this,'analysis')">Шинжилгээ</button>
+</nav>
+
+<!-- PANELS -->
+<div class="wrap">
+
+  <!-- MAP -->
+  <div class="panel" id="panel-map">
+    <div class="card">
+      <div class="card-hdr">
+        <div><div class="card-title">Аймаг / Дүүргийн газрын зураг</div><div class="card-sub">Hover хийж дэлгэрэнгүй мэдээлэл харна уу</div></div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div class="segs">
+            <button class="seg act" onclick="setMapMetric('avg',this)">Дундаж оноо</button>
+            <button class="seg"     onclick="setMapMetric('pass_rate',this)">Босго давсан</button>
+            <button class="seg"     onclick="setMapMetric('fail_rate',this)">Босго даваагүй</button>
+            <button class="seg"     onclick="setMapMetric('count',this)">Шалгуулагч тоо</button>
+          </div>
+        </div>
+      </div>
+      <div id="map-wrap"></div>
+    </div>
+    <div id="map-ranking"></div>
+  </div>
+
+  <!-- DISTRIBUTION -->
+  <div class="panel" id="panel-dist">
+    <div class="card">
+      <div class="card-hdr">
+        <div><div class="card-title">Хичээл тус бүрийн оноо хуваарилалт</div><div class="card-sub">Улаан зааг = тэнцэх босго · цэгэн шугам = дундаж</div></div>
+        <div class="segs">
+          <button class="seg act" onclick="setDistScale('800',this)">800 оноо</button>
+          <button class="seg"     onclick="setDistScale('100',this)">100 хувь</button>
+        </div>
+      </div>
+      <div id="dist-wrap"></div>
+    </div>
+  </div>
+
+  <!-- HEATMAP -->
+  <div class="panel" id="panel-heatmap">
+    <div class="card">
+      <div class="card-hdr">
+        <div><div class="card-title">Аймаг × Хичээл — харьцуулалт</div><div class="card-sub">Метрик сонгон аймгуудыг харьцуулна</div></div>
+        <div class="segs">
+          <button class="seg act" onclick="setHmMetric('avg',this)">Дундаж оноо</button>
+          <button class="seg"     onclick="setHmMetric('above50_rate',this)">50%+ давсан</button>
+          <button class="seg"     onclick="setHmMetric('above70_rate',this)">70%+ давсан</button>
+          <button class="seg"     onclick="setHmMetric('above90_rate',this)">90%+ давсан</button>
+          <button class="seg"     onclick="setHmMetric('fail_rate',this)">Босго даваагүй</button>
+        </div>
+      </div>
+      <div id="heatmap-wrap"></div>
+    </div>
+  </div>
+
+  <!-- GRADES -->
+  <div class="panel" id="panel-grades">
+    <div class="card">
+      <div class="card-hdr">
+        <div><div class="card-title">Дүнгийн хуваарилалт</div></div>
+        <div class="segs">
+          <button class="seg act" onclick="setGradeView('subj',this)">Хичээлээр</button>
+          <button class="seg"     onclick="setGradeView('state',this)">Аймгаар</button>
+        </div>
+      </div>
+      <div id="grades-wrap"></div>
+    </div>
+  </div>
+
+  <!-- THRESHOLDS -->
+  <div class="panel" id="panel-thresholds">
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title">Тэнцэх босго оноо — хичээл тус бүр</div>
+          <div class="card-sub">Их сургуульд элсэхэд шаардагдах хамгийн бага D- дүн · 800-аас 50% ≈ тэнцэх</div>
+        </div>
+      </div>
+      <div id="thr-wrap"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title">Их сургуулийн босго оноо давсан хувь</div>
+          <div class="card-sub">Тус босго оноог давсан шалгуулагчдын хувь · нэг хичээлийн оноо бүрт тооцсон</div>
+        </div>
+      </div>
+      <div id="uni-wrap"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title">800 онооноос 100 хувь руу хөрвүүлэх хүснэгт</div>
+          <div class="card-sub">Хичээл тус бүрийн дүнгийн хил — бодит оноог 100 хувийн дүнтэй харьцуулна</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="flabel">Хичээл</span>
+          <select id="conv-subj-sel" onchange="renderConvTable()" style="padding:6px 10px;background:var(--surface);border:1px solid var(--border2);border-radius:6px;color:var(--text);font:500 12px/1 'Inter',sans-serif;cursor:pointer"></select>
+        </div>
+      </div>
+      <div id="conv-wrap"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title">Оноогоор шүүсэн хүснэгт</div>
+          <div class="card-sub">Scaled оноогоор 80% (≥640) · 60% (≥480) · 40% (≥320) давсан шалгуулагч</div>
+        </div>
+        <div class="segs">
+          <button class="seg act" onclick="setBandView('subject',this)">Хичээлээр</button>
+          <button class="seg"     onclick="setBandView('state',this)">Аймгаар</button>
+        </div>
+      </div>
+      <div id="band-wrap"></div>
+    </div>
+  </div>
+
+  <!-- ANALYSIS -->
+  <div class="panel" id="panel-analysis">
+    <div class="card">
+      <div class="card-hdr">
+        <div><div class="card-title">Аль хичээл хамгийн хэцүү байсан вэ?</div><div class="card-sub">Босго даваагүй шалгуулагчийн хувиар — өндөр хувь = хэцүү хичээл</div></div>
+      </div>
+      <div id="diff-wrap"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <div><div class="card-title">Анхны онооны дундаж хичээл тус бүрээр</div><div class="card-sub">Шалгуулагчдын дундаж зөв хариулт — хамгийн их боломжит онооноос хувиар</div></div>
+      </div>
+      <div id="raw-avg-wrap"></div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-hdr">
+          <div><div class="card-title">Аймгийн медаль — хичээл тус бүрийн тэргүүн</div><div class="card-sub">Хамгийн өндөр дундаж оноо авсан аймаг</div></div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="flabel">Хичээл</span>
+            <select id="medals-subj-sel" onchange="renderMedals()" style="padding:6px 10px;background:var(--surface);border:1px solid var(--border2);border-radius:6px;color:var(--text);font:500 12px/1 'Inter',sans-serif;cursor:pointer"></select>
+          </div>
+        </div>
+        <div id="medals-wrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div><div class="card-title">Аймгуудын онооны зөрүү</div><div class="card-sub">Хамгийн өндөр ба хамгийн бага дундаж оноог харьцуулсан</div></div></div>
+        <div id="gaps-wrap"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <div><div class="card-title">ЭШ-ын дундаж анхны оноо хичээл тус бүрээр, аймаг хотуудаар эрэмбэл</div><div class="card-sub">Баганын гарчигт дарж эрэмбэлнэ</div></div>
+      </div>
+      <div id="raw-rank-wrap"></div>
+    </div>
+  </div>
+
+  <!-- UNIFIED -->
+  <div class="panel act" id="panel-unified">
+    <div class="card">
+      <div class="card-hdr">
+        <div><div class="card-title">Нэгдсэн харагдац</div><div class="card-sub">Дээрх шүүлтүүрээр аймаг сонгоно уу — нэг аймаг сонгосон үед дэлгэрэнгүй харагдана</div></div>
+      </div>
+      <div id="unified-wrap"></div>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<!-- TOOLTIP -->
+<div id="tip"><div class="tt-title" id="tt-t"></div><div id="tt-b"></div></div>
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────────────────────────
+let D = null, GEO = null;
+let selStates = new Set(), selSubjs = new Set();
+let curTab = 'unified', mapMetric = 'avg', distType = 'ridge', distScale = '800', gradeView = 'subj', hmMetric = 'avg';
+
+const SUBJ_COLORS = ['#4f8ef7','#16a34a','#f59e0b','#dc2626','#a78bfa',
+                     '#06b6d4','#f472b6','#84cc16','#fb923c','#818cf8'];
+const GRADE_COLORS = {'A':'#1e40af','A-':'#2563eb','B':'#3b82f6','B-':'#60a5fa',
+                      'C':'#93c5fd','C-':'#bfdbfe','D':'#fbbf24','D-':'#f97316','F':'#dc2626'};
+const GRADE_ORDER  = ['A','A-','B','B-','C','C-','D','D-','F'];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LOAD
+// ─────────────────────────────────────────────────────────────────────────────
+Promise.all([d3.json('data.json'), d3.json('mongolia.geojson')])
+  .then(([data, geo]) => {
+    D = data; GEO = geo;
+    selStates = new Set(D.meta.states);
+    selSubjs  = new Set(D.meta.subjects);
+    buildFilters();
+    // Populate conversion table subject dropdown
+    const csel = document.getElementById('conv-subj-sel');
+    D.meta.subjects.forEach(s => { const o=document.createElement('option'); o.value=s; o.textContent=s; csel.appendChild(o); });
+    // Populate medals subject dropdown
+    const msel = document.getElementById('medals-subj-sel');
+    D.meta.subjects.forEach(s => { const o=document.createElement('option'); o.value=s; o.textContent=s; msel.appendChild(o); });
+    updateKPIs();
+    renderUnified();
+  });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FILTERS
+// ─────────────────────────────────────────────────────────────────────────────
+function buildFilters() {
+  buildMenu('menu-state', D.meta.states,
+    s => { selStates[selStates.has(s)?'delete':'add'](s); updateCnt('cnt-state', selStates.size); refresh(); },
+    () => { selStates = new Set(D.meta.states); syncChecks('menu-state', true);  updateCnt('cnt-state', selStates.size); refresh(); },
+    () => { selStates.clear(); syncChecks('menu-state', false); updateCnt('cnt-state', 0);  refresh(); }
+  );
+  buildMenu('menu-subj', D.meta.subjects,
+    s => { selSubjs[selSubjs.has(s)?'delete':'add'](s); updateCnt('cnt-subj', selSubjs.size); refresh(); },
+    () => { selSubjs = new Set(D.meta.subjects); syncChecks('menu-subj', true);  updateCnt('cnt-subj', selSubjs.size); refresh(); },
+    () => { selSubjs.clear(); syncChecks('menu-subj', false); updateCnt('cnt-subj', 0);  refresh(); }
+  );
+}
+
+function buildMenu(id, items, onToggle, onAll, onClear) {
+  const el = document.getElementById(id);
+  items.forEach(item => {
+    const lbl = document.createElement('label');
+    lbl.className = 'dditem';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = true; cb.dataset.val = item;
+    cb.onchange = () => onToggle(item);
+    lbl.appendChild(cb);
+    lbl.appendChild(document.createTextNode(item));
+    el.appendChild(lbl);
+  });
+  const acts = document.createElement('div'); acts.className = 'ddactions';
+  const a1 = document.createElement('button'); a1.className = 'btnx'; a1.textContent = 'Бүгд'; a1.onclick = onAll;
+  const a2 = document.createElement('button'); a2.className = 'btnx'; a2.textContent = 'Цэвэрлэх'; a2.onclick = onClear;
+  acts.appendChild(a1); acts.appendChild(a2);
+  el.appendChild(acts);
+}
+
+function syncChecks(menuId, checked) {
+  document.querySelectorAll(`#${menuId} input[type=checkbox]`).forEach(cb => cb.checked = checked);
+}
+
+function updateCnt(id, n) { document.getElementById(id).textContent = n; }
+
+function toggleDD(id) {
+  const menu = document.getElementById('menu-' + id.split('-')[1]);
+  const btn  = document.querySelector(`#${id} .ddbtn`);
+  const isOpen = menu.classList.contains('open');
+  closeAllDD();
+  if (!isOpen) { menu.classList.add('open'); btn.classList.add('open'); }
+}
+
+function closeAllDD() {
+  document.querySelectorAll('.ddmenu').forEach(m => m.classList.remove('open'));
+  document.querySelectorAll('.ddbtn').forEach(b => b.classList.remove('open'));
+}
+
+document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeAllDD(); });
+
+function resetFilters() {
+  selStates = new Set(D.meta.states);
+  selSubjs  = new Set(D.meta.subjects);
+  syncChecks('menu-state', true); syncChecks('menu-subj', true);
+  updateCnt('cnt-state', selStates.size); updateCnt('cnt-subj', selSubjs.size);
+  refresh();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// KPIs
+// ─────────────────────────────────────────────────────────────────────────────
+function updateKPIs() {
+  const subjs = D.meta.subjects.filter(s => selSubjs.has(s));
+  let wsum = 0, wn = 0;
+  subjs.forEach(s => {
+    const h = D.histogram[s]; if (!h) return;
+    wsum += h.stats.mean * h.stats.n; wn += h.stats.n;
+  });
+  const totalStudents = d3.sum(D.meta.states, st => D.map_data[st]?.count || 0);
+  document.getElementById('kv-n').textContent     = totalStudents.toLocaleString();
+  document.getElementById('kv-tests').textContent = wn.toLocaleString();
+  document.getElementById('kv-avg').textContent   = wn ? (wsum/wn).toFixed(1) : '—';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TABS
+// ─────────────────────────────────────────────────────────────────────────────
+function switchTab(btn, tab) {
+  document.querySelectorAll('.tabbtn').forEach(b => b.classList.remove('act'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('act'));
+  btn.classList.add('act');
+  document.getElementById('panel-'+tab).classList.add('act');
+  curTab = tab; renderTab(tab);
+}
+
+function refresh() { updateKPIs(); renderTab(curTab); if(curTab==='thresholds') renderBandTable(); }
+
+function renderTab(tab) {
+  if (!D) return;
+  ({map:renderMap,dist:renderDist,heatmap:renderHeatmap,grades:renderGrades,thresholds:renderThresholds,analysis:renderAnalysis,unified:renderUnified})[tab]?.();
+  if (tab==='thresholds') { renderBandTable(); renderConvTable(); renderUniEligibility(); }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INSIGHTS STRIP
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ANALYSIS TAB
+// ─────────────────────────────────────────────────────────────────────────────
+function renderAnalysis() {
+  if (!D) return;
+  renderSubjectDifficulty();
+  renderRawAvg();
+  renderMedals();
+  renderGaps();
+  renderRawRanking();
+}
+
+function renderSubjectDifficulty() {
+  const wrap = document.getElementById('diff-wrap'); wrap.innerHTML='';
+  const subjs = D.meta.subjects.filter(s=>selSubjs.has(s));
+  if (!subjs.length) return;
+
+  const stats = subjs.map(s=>{
+    const gRows = D.grade_subject.filter(r=>r.subject===s);
+    const failPct = gRows.find(r=>r.grade==='F')?.pct||0;
+    const passPct = 100 - failPct;
+    const avgScore = D.histogram[s]?.stats.mean||0;
+    return {subject:s, failPct, passPct, avgScore};
+  }).sort((a,b)=>b.failPct-a.failPct); // highest fail rate = hardest = top
+
+  const hardest = stats[0], easiest = stats[stats.length-1];
+  const callout = document.createElement('div'); callout.className='callout';
+  callout.innerHTML=`<strong>${hardest.subject}</strong> хамгийн хэцүү — <strong>${hardest.failPct.toFixed(1)}%</strong> шалгуулагч босго даваагүй. <strong>${easiest.subject}</strong> хамгийн амар — зөвхөн <strong>${easiest.failPct.toFixed(1)}%</strong> нь босго даваагүй.`;
+  wrap.appendChild(callout);
+
+  const M={top:8,right:220,bottom:30,left:110};
+  const W=(wrap.offsetWidth||860)-M.left-M.right, H=stats.length*40;
+  const svg=d3.select(wrap).append('svg').attr('width',W+M.left+M.right).attr('height',H+M.top+M.bottom)
+    .append('g').attr('transform',`translate(${M.left},${M.top})`);
+
+  const xMax = Math.ceil(d3.max(stats,d=>d.failPct)/10)*10;
+  const ySc=d3.scaleBand().domain(stats.map(d=>d.subject)).range([0,H]).padding(.3);
+  const xSc=d3.scaleLinear().domain([0,xMax]).range([0,W]);
+  const cSc=d3.scaleSequential().domain([0,xMax]).interpolator(d3.interpolateRgb('#fca5a5','#991b1b'));
+
+  svg.selectAll('line.g').data(xSc.ticks(5)).join('line').attr('class','g')
+    .attr('x1',d=>xSc(d)).attr('x2',d=>xSc(d)).attr('y2',H).attr('stroke','#dde3ef').attr('stroke-dasharray','2,5');
+
+  svg.selectAll('rect.b').data(stats).join('rect').attr('class','b')
+    .attr('x',0).attr('y',d=>ySc(d.subject)).attr('height',ySc.bandwidth())
+    .attr('width',d=>xSc(d.failPct)).attr('fill',d=>cSc(d.failPct)).attr('rx',3)
+    .on('mousemove',(ev,d)=>tip(ev,d.subject,[
+      ['Босго даваагүй',d.failPct.toFixed(1)+'%'],
+      ['Босго давсан',d.passPct.toFixed(1)+'%'],
+      ['Дундаж оноо',d.avgScore.toFixed(0)+' / 800']
+    ])).on('mouseout',untip);
+
+  svg.selectAll('text.bv').data(stats).join('text').attr('class','bv')
+    .attr('x',d=>xSc(d.failPct)+6).attr('y',d=>ySc(d.subject)+ySc.bandwidth()/2)
+    .attr('dominant-baseline','middle').attr('font-size','11px').attr('fill','#4a5d7a')
+    .text(d=>`${d.failPct.toFixed(1)}% даваагүй · ${d.passPct.toFixed(1)}% давсан`);
+
+  svg.append('g').call(d3.axisLeft(ySc).tickSize(0))
+    .call(g=>{g.select('.domain').remove();g.selectAll('text').attr('fill','#4a5d7a').attr('font-size','12px');});
+  svg.append('g').attr('transform',`translate(0,${H})`).call(d3.axisBottom(xSc).ticks(5).tickFormat(d=>d+'%').tickSize(0))
+    .call(g=>{g.select('.domain').attr('stroke','#dde3ef');g.selectAll('text').attr('fill','#7a8fa8').attr('font-size','10px');});
+  svg.append('text').attr('x',W/2).attr('y',H+26).attr('text-anchor','middle')
+    .attr('font-size','10px').attr('fill','#7a8fa8').text('Босго даваагүй шалгуулагчийн хувь (%) — өндөр байх тусам хэцүү хичээл');
+}
+
+function renderMedals() {
+  const wrap = document.getElementById('medals-wrap'); wrap.innerHTML = '';
+  const sel = document.getElementById('medals-subj-sel');
+  if (!sel) return;
+  const subj = sel.value;
+  if (!subj) return;
+
+  const rows = D.heatmap
+    .filter(r => r.subject === subj && selStates.has(r.state))
+    .sort((a, b) => b.avg - a.avg);
+  if (!rows.length) return;
+
+  const ML = { top: 6, right: 55, bottom: 6, left: 110 };
+  const rowH = 32, H = rows.length * rowH;
+  const W = (wrap.offsetWidth || 380) - ML.left - ML.right;
+  const xMin = d3.min(rows, r => r.avg), xMax = d3.max(rows, r => r.avg);
+  const xSc = d3.scaleLinear([Math.max(0, xMin - 10), xMax + 5], [0, W]);
+  const ySc = d3.scaleBand(rows.map(r => r.state), [0, H]).padding(0.2);
+  const colorSc = d3.scaleSequential([xMin, xMax], d3.interpolateRgb('#bfdbfe', '#1e40af'));
+
+  const svg = d3.select(wrap).append('svg')
+    .attr('width', W + ML.left + ML.right)
+    .attr('height', H + ML.top + ML.bottom);
+  const g = svg.append('g').attr('transform', `translate(${ML.left},${ML.top})`);
+
+  g.selectAll('rect').data(rows).join('rect')
+    .attr('y', r => ySc(r.state))
+    .attr('width', r => Math.max(0, xSc(r.avg)))
+    .attr('height', ySc.bandwidth())
+    .attr('rx', 3)
+    .attr('fill', r => colorSc(r.avg));
+
+  // Rank + province name on left
+  g.selectAll('.lbl-rank').data(rows).join('text')
+    .attr('class', 'lbl-rank')
+    .attr('x', -6).attr('y', r => ySc(r.state) + ySc.bandwidth() / 2)
+    .attr('dy', '0.35em').attr('text-anchor', 'end')
+    .attr('font-size', '11px').attr('fill', 'var(--text)')
+    .text((r, i) => `${i + 1}. ${r.state.replace(' аймаг', '').replace(' дүүрэг', '')}`);
+
+  // Score on right
+  g.selectAll('.lbl-val').data(rows).join('text')
+    .attr('class', 'lbl-val')
+    .attr('x', r => xSc(r.avg) + 5).attr('y', r => ySc(r.state) + ySc.bandwidth() / 2)
+    .attr('dy', '0.35em').attr('font-size', '11px').attr('font-weight', '600')
+    .attr('fill', 'var(--text2)')
+    .text(r => r.avg.toFixed(1));
+}
+
+function renderGaps() {
+  const wrap=document.getElementById('gaps-wrap'); wrap.innerHTML='';
+  const subjs=D.meta.subjects.filter(s=>selSubjs.has(s));
+  if(!subjs.length) return;
+
+  const gaps=subjs.map(s=>{
+    const rows=D.heatmap.filter(r=>r.subject===s&&selStates.has(r.state));
+    if(rows.length<2) return null;
+    const sorted=rows.sort((a,b)=>a.avg-b.avg);
+    return {subject:s, min:sorted[0].avg, max:sorted[sorted.length-1].avg,
+            minState:sorted[0].state, maxState:sorted[sorted.length-1].state,
+            gap:sorted[sorted.length-1].avg-sorted[0].avg};
+  }).filter(Boolean).sort((a,b)=>b.gap-a.gap);
+
+  const bigGap=gaps[0];
+  const callout=document.createElement('div'); callout.className='callout';
+  callout.innerHTML=`<strong>${bigGap.subject}</strong> хичээлд аймгуудын хоорондох зөрүү хамгийн их — <strong>${bigGap.maxState.replace(' аймаг','')}</strong> (${bigGap.max.toFixed(0)}) ба <strong>${bigGap.minState.replace(' аймаг','')}</strong> (${bigGap.min.toFixed(0)}) хоёрын зөрүү <strong>${bigGap.gap.toFixed(0)}</strong> оноо байна.`;
+  wrap.appendChild(callout);
+
+  const M={top:8,right:16,bottom:30,left:110};
+  const W=(wrap.offsetWidth||400)-M.left-M.right, H=gaps.length*36;
+  const allVals=[...gaps.map(g=>g.min),...gaps.map(g=>g.max)];
+  const [vMin,vMax]=[d3.min(allVals)-10,d3.max(allVals)+10];
+
+  const svg=d3.select(wrap).append('svg').attr('width',W+M.left+M.right).attr('height',H+M.top+M.bottom)
+    .append('g').attr('transform',`translate(${M.left},${M.top})`);
+  const xSc=d3.scaleLinear().domain([vMin,vMax]).range([0,W]);
+  const ySc=d3.scaleBand().domain(gaps.map(g=>g.subject)).range([0,H]).padding(.4);
+  const cSc=d3.scaleSequential().domain([vMin,vMax]).interpolator(d3.interpolateRgb('#bfdbfe','#1e40af'));
+
+  // Grid
+  svg.selectAll('line.g').data(xSc.ticks(5)).join('line').attr('class','g')
+    .attr('x1',d=>xSc(d)).attr('x2',d=>xSc(d)).attr('y2',H).attr('stroke','#dde3ef').attr('stroke-dasharray','2,5');
+
+  // Range line
+  svg.selectAll('line.rng').data(gaps).join('line').attr('class','rng')
+    .attr('x1',d=>xSc(d.min)).attr('x2',d=>xSc(d.max))
+    .attr('y1',d=>ySc(d.subject)+ySc.bandwidth()/2).attr('y2',d=>ySc(d.subject)+ySc.bandwidth()/2)
+    .attr('stroke','#c4cedf').attr('stroke-width',2);
+
+  // Min dots
+  svg.selectAll('circle.mn').data(gaps).join('circle').attr('class','mn')
+    .attr('cx',d=>xSc(d.min)).attr('cy',d=>ySc(d.subject)+ySc.bandwidth()/2).attr('r',5)
+    .attr('fill','#dc2626')
+    .on('mousemove',(ev,d)=>tip(ev,d.subject+' · хамгийн бага',[['Аймаг',d.minState],['Оноо',d.min.toFixed(1)]]))
+    .on('mouseout',untip);
+
+  // Max dots
+  svg.selectAll('circle.mx').data(gaps).join('circle').attr('class','mx')
+    .attr('cx',d=>xSc(d.max)).attr('cy',d=>ySc(d.subject)+ySc.bandwidth()/2).attr('r',5)
+    .attr('fill','#16a34a')
+    .on('mousemove',(ev,d)=>tip(ev,d.subject,[['Хамгийн өндөр',d.maxState],['Оноо',d.max.toFixed(1)],['Зөрүү',d.gap.toFixed(0)+' оноо']]))
+    .on('mouseout',untip);
+
+  svg.append('g').call(d3.axisLeft(ySc).tickSize(0))
+    .call(g=>{g.select('.domain').remove();g.selectAll('text').attr('fill','#4a5d7a').attr('font-size','11px');});
+  svg.append('g').attr('transform',`translate(0,${H})`).call(d3.axisBottom(xSc).ticks(5).tickSize(0))
+    .call(g=>{g.select('.domain').attr('stroke','#dde3ef');g.selectAll('text').attr('fill','#7a8fa8').attr('font-size','10px');});
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RAW SCORE AVG BY SUBJECT
+// ─────────────────────────────────────────────────────────────────────────────
+function renderRawAvg() {
+  const wrap = document.getElementById('raw-avg-wrap'); wrap.innerHTML='';
+  if (!D || !D.raw_stats) return;
+  const subjs = D.meta.subjects.filter(s=>selSubjs.has(s)&&D.raw_stats[s]);
+  if (!subjs.length) return;
+
+  const stats = subjs.map(s=>{
+    const r = D.raw_stats[s];
+    const thr = D.thresholds.find(t=>t.subject===s);
+    return {subject:s, mean:r.mean, median:r.median, max_raw:r.max_raw,
+            pct: r.mean/r.max_raw*100, pass_raw: thr?.raw||0};
+  }).sort((a,b)=>a.pct-b.pct);
+
+  const callout = document.createElement('div'); callout.className='callout';
+  const low=stats[0], high=stats[stats.length-1];
+  callout.innerHTML=`<strong>${low.subject}</strong> хамгийн бага дундаж анхны оноотой — ${low.mean.toFixed(1)} / ${low.max_raw} (${low.pct.toFixed(1)}%). <strong>${high.subject}</strong> хамгийн өндөр — ${high.mean.toFixed(1)} / ${high.max_raw} (${high.pct.toFixed(1)}%).`;
+  wrap.appendChild(callout);
+
+  const M={top:8,right:220,bottom:30,left:110};
+  const W=(wrap.offsetWidth||860)-M.left-M.right, H=stats.length*40;
+  const svg=d3.select(wrap).append('svg').attr('width',W+M.left+M.right).attr('height',H+M.top+M.bottom)
+    .append('g').attr('transform',`translate(${M.left},${M.top})`);
+
+  const ySc=d3.scaleBand().domain(stats.map(d=>d.subject)).range([0,H]).padding(.3);
+  const xSc=d3.scaleLinear().domain([0,100]).range([0,W]);
+  const cSc=d3.scaleSequential().domain([0,100]).interpolator(d3.interpolateRgb('#bfdbfe','#1e40af'));
+
+  svg.selectAll('line.g').data([20,40,60,80,100]).join('line').attr('class','g')
+    .attr('x1',d=>xSc(d)).attr('x2',d=>xSc(d)).attr('y2',H).attr('stroke','#dde3ef').attr('stroke-dasharray','2,5');
+
+  // background full bar
+  svg.selectAll('rect.bg').data(stats).join('rect').attr('class','bg')
+    .attr('x',0).attr('y',d=>ySc(d.subject)).attr('height',ySc.bandwidth())
+    .attr('width',W).attr('fill','#f0f4fb').attr('rx',3);
+
+  // actual bar
+  svg.selectAll('rect.b').data(stats).join('rect').attr('class','b')
+    .attr('x',0).attr('y',d=>ySc(d.subject)).attr('height',ySc.bandwidth())
+    .attr('width',d=>xSc(d.pct)).attr('fill',d=>cSc(d.pct)).attr('rx',3).attr('opacity',.85)
+    .on('mousemove',(ev,d)=>tip(ev,d.subject,[
+      ['Дундаж анхны оноо',d.mean.toFixed(1)+' / '+d.max_raw],
+      ['Дундаж %',d.pct.toFixed(1)+'%'],
+      ['Дунд утга',d.median.toFixed(1)],
+      ['Тэнцэх доод оноо',d.pass_raw+' / '+d.max_raw]
+    ])).on('mouseout',untip);
+
+  // passing threshold tick
+  svg.selectAll('line.thr').data(stats).join('line').attr('class','thr')
+    .attr('x1',d=>xSc(d.pass_raw/d.max_raw*100)).attr('x2',d=>xSc(d.pass_raw/d.max_raw*100))
+    .attr('y1',d=>ySc(d.subject)).attr('y2',d=>ySc(d.subject)+ySc.bandwidth())
+    .attr('stroke','#eab308').attr('stroke-width',1.5).attr('stroke-dasharray','3,2');
+
+  svg.selectAll('text.bv').data(stats).join('text').attr('class','bv')
+    .attr('x',d=>xSc(d.pct)+6).attr('y',d=>ySc(d.subject)+ySc.bandwidth()/2)
+    .attr('dominant-baseline','middle').attr('font-size','11px').attr('fill','#4a5d7a')
+    .text(d=>`${d.mean.toFixed(1)} / ${d.max_raw}  (${d.pct.toFixed(1)}%)`);
+
+  svg.append('g').call(d3.axisLeft(ySc).tickSize(0))
+    .call(g=>{g.select('.domain').remove();g.selectAll('text').attr('fill','#4a5d7a').attr('font-size','12px');});
+  svg.append('g').attr('transform',`translate(0,${H})`).call(d3.axisBottom(xSc).ticks(5).tickFormat(d=>d+'%').tickSize(0))
+    .call(g=>{g.select('.domain').attr('stroke','#dde3ef');g.selectAll('text').attr('fill','#7a8fa8').attr('font-size','10px');});
+  svg.append('text').attr('x',W/2).attr('y',H+26).attr('text-anchor','middle')
+    .attr('font-size','10px').attr('fill','#7a8fa8').text('Дундаж зөв хариулт (хамгийн их боломжит оноогоор %) — шар зураас = тэнцэх доод босго');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RAW SCORE RANKING TABLE (sortable by subject column)
+// ─────────────────────────────────────────────────────────────────────────────
+let rawRankSortCol = null;
+let rawRankSortAsc = false;
+
+function renderRawRanking() {
+  const wrap = document.getElementById('raw-rank-wrap'); wrap.innerHTML='';
+  if (!D || !D.raw_heatmap) return;
+  const subjs = D.meta.subjects.filter(s=>selSubjs.has(s));
+  const states = D.meta.states.filter(s=>selStates.has(s));
+  if (!subjs.length || !states.length) return;
+
+  // Build lookup: state → subject → avg_raw
+  const lookup = {};
+  D.raw_heatmap.filter(r=>selStates.has(r.state)&&selSubjs.has(r.subject)).forEach(r=>{
+    if (!lookup[r.state]) lookup[r.state]={};
+    lookup[r.state][r.subject]=r.avg_raw;
+  });
+
+  // Compute overall avg per state (across selected subjects)
+  const rowData = states.map(st=>{
+    const vals = subjs.map(s=>lookup[st]?.[s]).filter(v=>v!=null);
+    return {state:st, overall:vals.length?d3.mean(vals):null, bySubj:lookup[st]||{}};
+  }).filter(r=>r.overall!=null);
+
+  const sortKey = rawRankSortCol || '_overall';
+  rowData.sort((a,b)=>{
+    const va = sortKey==='_overall' ? a.overall : (a.bySubj[sortKey]??-Infinity);
+    const vb = sortKey==='_overall' ? b.overall : (b.bySubj[sortKey]??-Infinity);
+    return rawRankSortAsc ? va-vb : vb-va;
+  });
+
+  const maxRaw = {};
+  D.thresholds.forEach(t=>{ maxRaw[t.subject]=t.raw_pct; }); // pass pct for coloring context
+
+  const div = document.createElement('div'); div.className='tbl-wrap';
+  const arrow = (col) => {
+    if (rawRankSortCol===col || (col==='_overall'&&!rawRankSortCol)) return rawRankSortAsc ? ' ↑' : ' ↓';
+    return '';
+  };
+  div.innerHTML=`<table id="raw-rank-tbl"><thead><tr>
+    <th style="cursor:pointer" onclick="sortRawRank('_overall')">Аймаг / Дүүрэг${arrow('_overall')}</th>
+    <th style="cursor:pointer;text-align:right" onclick="sortRawRank('_overall')">Нийт дундаж${arrow('_overall')}</th>
+    ${subjs.map(s=>`<th style="cursor:pointer;text-align:right" onclick="sortRawRank('${s}')">${s}${arrow(s)}</th>`).join('')}
+  </tr></thead><tbody>${
+    rowData.map((r,i)=>`<tr>
+      <td>${r.state.replace(' аймаг','').replace(' дүүрэг','')}</td>
+      <td class="num"><strong>${r.overall!=null?r.overall.toFixed(1):'—'}</strong></td>
+      ${subjs.map(s=>{
+        const v=r.bySubj[s]; if(v==null) return '<td class="num">—</td>';
+        const rs=D.raw_stats[s]; const thr=D.thresholds.find(t=>t.subject===s);
+        const pct=rs?v/rs.max_raw*100:0;
+        const clr=pct<(thr?.raw_pct||30)?'#dc2626':pct>50?'#16a34a':'#eab308';
+        return `<td class="num" style="color:${clr}">${v.toFixed(1)}</td>`;
+      }).join('')}
+    </tr>`).join('')
+  }</tbody></table>`;
+  wrap.appendChild(div);
+}
+
+function sortRawRank(col) {
+  if (rawRankSortCol===col) { rawRankSortAsc=!rawRankSortAsc; }
+  else { rawRankSortCol=col; rawRankSortAsc=false; }
+  renderRawRanking();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MAP
+// ─────────────────────────────────────────────────────────────────────────────
+function setMapMetric(m, btn) {
+  mapMetric = m;
+  document.querySelectorAll('#panel-map .seg').forEach(b => b.classList.remove('act'));
+  btn.classList.add('act'); renderMap();
+}
+const MIN_N = 10; // provinces with fewer students than this are flagged as low-reliability
+
+function renderMap(extWrap) {
+  if (!D || !GEO) return;
+  const wrap = extWrap || document.getElementById('map-wrap');
+  wrap.innerHTML = '';
+  const W = wrap.offsetWidth || 860, H = extWrap ? Math.round(W * 0.48) : 460;
+  const svg = d3.select(wrap).append('svg').attr('width',W).attr('height',H);
+
+  const proj = d3.geoMercator().fitExtent([[24,16],[W-24,H-30]], GEO);
+  const path = d3.geoPath().projection(proj);
+
+  const stateGradeMap = {};
+  D.grade_state.forEach(r => {
+    if (!stateGradeMap[r.state]) stateGradeMap[r.state] = {};
+    stateGradeMap[r.state][r.grade] = r;
+  });
+
+  const lookup = {};
+  const selSubjArr = D.meta.subjects.filter(s => selSubjs.has(s));
+  const subjFiltered = selSubjArr.length === 1;
+  const singleSubj = subjFiltered ? selSubjArr[0] : null;
+
+  D.meta.states.forEach(state => {
+    const md = D.map_data[state]; if (!md || !md.geo) return;
+
+    let avg, passRate, aRate, failRate, n;
+    if (subjFiltered) {
+      const hmRow = D.heatmap.find(r => r.state === state && r.subject === singleSubj);
+      const ghRow = (D.grade_heatmap||[]).find(r => r.state === state && r.subject === singleSubj);
+      avg      = hmRow?.avg ?? null;
+      n        = hmRow?.n ?? ghRow?.n ?? 0;
+      passRate = ghRow?.pass_rate ?? null;
+      aRate    = ghRow?.a_rate ?? 0;
+      failRate = ghRow?.fail_rate ?? 0;
+    } else {
+      const hmRows = D.heatmap.filter(r => r.state === state && selSubjs.has(r.subject));
+      avg      = hmRows.length ? d3.mean(hmRows, r => r.avg) : md.avg;
+      n        = md.count;
+      const gm = stateGradeMap[state] || {};
+      aRate    = (gm['A']?.pct||0) + (gm['A-']?.pct||0);
+      failRate = gm['F']?.pct || 0;
+      passRate = md.pass_rate;
+    }
+
+    let val;
+    if      (mapMetric==='avg')       val = avg;
+    else if (mapMetric==='pass_rate') val = passRate;
+    else if (mapMetric==='a_rate')    val = aRate;
+    else if (mapMetric==='fail_rate') val = failRate;
+    else                              val = md.count;
+
+    const lowN = subjFiltered && n < MIN_N;
+    lookup[md.geo] = {state, val, md, n, lowN, avg: avg?.toFixed(1)||'—', aRate: aRate.toFixed(1), failRate: failRate.toFixed(1), passRate: passRate?.toFixed(1)||'—'};
+  });
+
+  // Exclude low-n provinces from the color domain so they don't distort the scale
+  const reliableVals = Object.values(lookup).filter(v => !v.lowN && v.val != null).map(v => v.val);
+  const [vMin, vMax] = [d3.min(reliableVals), d3.max(reliableVals)];
+
+  const isRedOnly = mapMetric==='fail_rate';
+  // Single-hue sequential: red for fail_rate (high = worse), blue for everything else
+  const cScale = isRedOnly
+    ? d3.scaleSequential().domain([vMin, vMax]).interpolator(d3.interpolateRgb('#fca5a5','#991b1b'))
+    : d3.scaleSequential().domain([vMin, vMax]).interpolator(d3.interpolateRgb('#bfdbfe','#1e40af'));
+
+  const metricLabels = {avg:'Дундаж оноо',pass_rate:'Босго давсан',a_rate:'A/A- авсан %',fail_rate:'Босго даваагүй',count:'Шалгуулагч'};
+  const lbl = (subjFiltered ? singleSubj+' · ' : '') + (metricLabels[mapMetric]||mapMetric);
+
+  // Hatch pattern for low-n provinces
+  const defs = svg.append('defs');
+  const hatch = defs.append('pattern').attr('id','hatch').attr('patternUnits','userSpaceOnUse').attr('width',6).attr('height',6).attr('patternTransform','rotate(45)');
+  hatch.append('line').attr('x1',0).attr('y1',0).attr('x2',0).attr('y2',6).attr('stroke','#b0bdd0').attr('stroke-width',2);
+
+  svg.selectAll('path')
+    .data(GEO.features)
+    .join('path')
+    .attr('d', path)
+    .attr('fill', d => {
+      const v = lookup[d.properties.prefecture];
+      if (!v) return '#e8ecf5';
+      if (v.lowN) return 'url(#hatch)';
+      return v.val != null ? cScale(v.val) : '#e8ecf5';
+    })
+    .attr('stroke', '#c4cedf').attr('stroke-width', 0.7)
+    .on('mousemove', function(ev, d) {
+      const v = lookup[d.properties.prefecture]; if (!v) return;
+      const fmt = (mapMetric==='count') ? v.val?.toLocaleString() : v.val?.toFixed(1)+(mapMetric!=='avg'&&mapMetric!=='count'?'%':'');
+      const rows = [
+        [lbl, v.lowN ? `⚠ Цөөн шалгуулагч (n=${v.n})` : (fmt||'—')],
+        ['Дундаж оноо', v.avg],
+        ['Босго давсан', v.passRate+'%'],
+        ['Босго даваагүй', v.failRate+'%'],
+        ['Шалгуулагч', (subjFiltered ? v.n : v.md.count).toLocaleString()],
+      ];
+      tip(ev, v.state, rows);
+      d3.select(this).attr('stroke','#2563eb').attr('stroke-width',1.8);
+    })
+    .on('mouseout', function() { untip(); d3.select(this).attr('stroke','#c4cedf').attr('stroke-width',0.7); });
+
+  // Province labels
+  svg.selectAll('text.plbl')
+    .data(GEO.features)
+    .join('text').attr('class','plbl')
+    .attr('transform', d => `translate(${path.centroid(d)})`)
+    .attr('text-anchor','middle').attr('dominant-baseline','middle')
+    .attr('font-size','7.5px').attr('font-weight','600')
+    .attr('fill','#1e293b').attr('stroke','white').attr('stroke-width','2.5').attr('paint-order','stroke')
+    .attr('pointer-events','none')
+    .text(d => { const v = lookup[d.properties.prefecture]; return v ? v.state.replace(' аймаг','').replace(' дүүрэг','') : ''; });
+
+  // Gradient legend
+  const lgW=160, lgH=10, lgX=W-lgW-16, lgY=H-34;
+  const grad = defs.append('linearGradient').attr('id','lg');
+  grad.append('stop').attr('offset','0%').attr('stop-color', isRedOnly?'#fca5a5':'#bfdbfe');
+  grad.append('stop').attr('offset','100%').attr('stop-color', isRedOnly?'#991b1b':'#1e40af');
+  const lg = svg.append('g').attr('transform',`translate(${lgX},${lgY})`);
+  lg.append('rect').attr('width',lgW).attr('height',lgH).attr('rx',2).attr('fill','url(#lg)').attr('opacity',.85);
+  lg.append('text').attr('y',-5).attr('font-size','9px').attr('fill','#4a5d7a').text(lbl);
+  lg.append('text').attr('y',lgH+12).attr('font-size','8.5px').attr('fill','#7a8fa8').text(vMin?.toFixed(1)||'');
+  lg.append('text').attr('x',lgW).attr('y',lgH+12).attr('text-anchor','end').attr('font-size','8.5px').attr('fill','#7a8fa8').text(vMax?.toFixed(1)||'');
+
+  // Low-n legend entry
+  const lowNCount = Object.values(lookup).filter(v => v.lowN).length;
+  if (lowNCount > 0) {
+    const lnX = 16, lnY = H - 34;
+    const lnG = svg.append('g').attr('transform',`translate(${lnX},${lnY})`);
+    lnG.append('rect').attr('width',12).attr('height',10).attr('rx',1).attr('fill','url(#hatch)').attr('stroke','#b0bdd0').attr('stroke-width',.5);
+    lnG.append('text').attr('x',16).attr('y',9).attr('font-size','9px').attr('fill','#7a8fa8')
+      .text(`Шалгуулагч < ${MIN_N} (найдваргүй)`);
+  }
+
+  if (!extWrap) renderMapRanking(lookup, lbl, subjFiltered);
+}
+
+function renderMapRanking(lookup, lbl, subjFiltered) {
+  const wrap = document.getElementById('map-ranking');
+  wrap.innerHTML = '';
+
+  const rows = Object.values(lookup).filter(v => v.val != null || v.lowN);
+  if (!rows.length) return;
+
+  // Sort: best first. For fail_rate lower = better, else higher = better.
+  const descending = mapMetric !== 'fail_rate';
+  const reliable   = rows.filter(v => !v.lowN).sort((a,b) => descending ? (b.val - a.val) : (a.val - b.val));
+  const flagged    = rows.filter(v => v.lowN).sort((a,b) => b.n - a.n);
+
+  const metricLabels = {avg:'Дундаж оноо',pass_rate:'Босго давсан %',a_rate:'A/A- авсан %',fail_rate:'Босго даваагүй %',count:'Шалгуулагч'};
+  const colLbl = metricLabels[mapMetric] || mapMetric;
+  const isRate = mapMetric !== 'avg' && mapMetric !== 'count';
+  const fmtVal = v => {
+    if (v.lowN) return '—';
+    if (mapMetric === 'count') return v.val?.toLocaleString();
+    return v.val?.toFixed(1) + (isRate ? '%' : '');
+  };
+
+  // Color bar scale
+  const maxVal = d3.max(reliable, r => r.val) || 1;
+  const barColor = mapMetric === 'fail_rate' ? '#dc2626' : '#2563eb';
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.style.marginTop = '0';
+
+  const hdr = document.createElement('div');
+  hdr.className = 'card-hdr';
+  hdr.style.marginBottom = '12px';
+  hdr.innerHTML = `<div><div class="card-title">Аймгийн эрэмбэ</div><div class="card-sub">${lbl} · доороос дээш эрэмбэлсэн</div></div>
+    <div style="font-size:11px;color:var(--text3)">${reliable.length} аймаг · ${flagged.length > 0 ? flagged.length+' аймаг цөөн өгөгдөлтэй' : ''}</div>`;
+  card.appendChild(hdr);
+
+  const tbl = document.createElement('table');
+  tbl.innerHTML = `<thead><tr>
+    <th style="width:36px">#</th>
+    <th>Аймаг / Дүүрэг</th>
+    <th>${colLbl}</th>
+    <th style="width:200px"></th>
+    <th style="width:80px;text-align:right">Шалгуулагч</th>
+  </tr></thead>`;
+
+  const tbody = document.createElement('tbody');
+
+  reliable.forEach((v, i) => {
+    const rank = i + 1;
+    const barW = Math.round((v.val / maxVal) * 160);
+    const medal = rank;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-weight:600;color:var(--text3);font-size:${rank<=3?'13px':'12px'}">${medal}</td>
+      <td style="font-weight:500">${v.state}</td>
+      <td class="num" style="font-weight:700;font-size:13px;color:${mapMetric==='fail_rate'?'#dc2626':'#1e40af'}">${fmtVal(v)}</td>
+      <td><div style="height:6px;border-radius:3px;background:${barColor};width:${barW}px;opacity:.7"></div></td>
+      <td class="num" style="text-align:right;color:var(--text3)">${(subjFiltered ? v.n : v.md.count).toLocaleString()}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  if (flagged.length > 0) {
+    const sep = document.createElement('tr');
+    sep.innerHTML = `<td colspan="5" style="padding:6px 12px;font-size:10px;color:var(--text3);background:var(--bg2);border-top:2px solid var(--border)">⚠ Дараах аймгуудад шалгуулагч ${MIN_N}-аас цөөн байгаа тул дундаж оноо найдвартай биш</td>`;
+    tbody.appendChild(sep);
+    flagged.forEach(v => {
+      const tr = document.createElement('tr');
+      tr.style.opacity = '0.55';
+      tr.innerHTML = `
+        <td style="color:var(--text3)">—</td>
+        <td style="font-weight:500">${v.state}</td>
+        <td class="num" style="color:var(--text3)">—</td>
+        <td></td>
+        <td class="num" style="text-align:right;color:#b45309;font-weight:600">${v.n}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  tbl.appendChild(tbody);
+
+  // Scrollable wrapper so the sticky th row stays pinned while scrolling
+  const tblWrap = document.createElement('div');
+  tblWrap.style.cssText = 'max-height:380px;overflow-y:auto;border-radius:6px;border:1px solid var(--border)';
+  tblWrap.appendChild(tbl);
+  card.appendChild(tblWrap);
+  wrap.appendChild(card);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DISTRIBUTION
+// ─────────────────────────────────────────────────────────────────────────────
+function setDistScale(s, btn) {
+  distScale = s;
+  document.querySelectorAll('#panel-dist .seg').forEach(b=>b.classList.remove('act'));
+  btn.classList.add('act'); renderDist();
+}
+function renderDist() {
+  if (!D) return;
+  const wrap = document.getElementById('dist-wrap'); wrap.innerHTML='';
+  renderHistogram(wrap);
+}
+
+function renderHistogram(wrap) {
+  const subjs = D.meta.subjects.filter(s => selSubjs.has(s));
+  if (!subjs.length) return;
+
+  const use100 = distScale === '100';
+  const toDisp  = v => use100 ? v/8 : v;
+  // 100-scale: x-axis from 0–100 so bars sit in the 25–100 range (200/8–800/8),
+  // making the fail zone and "no score possible below 25%" clearly visible.
+  // 800-scale: x-axis from 200–800 (the actual score range).
+  const xDomain = use100 ? [0, 100] : [200, 800];
+
+  // One full-width chart per subject
+  const fullW = (wrap.offsetWidth || 860);
+  const M = {top:36, right:20, bottom:44, left:58};
+  const W = fullW - M.left - M.right;
+  const H = 220; // inner chart height — tall enough to show small bars
+
+  subjs.forEach(s => {
+    const h = D.histogram[s]; if (!h) return;
+    const col = SUBJ_COLORS[D.meta.subjects.indexOf(s) % SUBJ_COLORS.length];
+    const thr = D.thresholds.find(t => t.subject === s);
+
+    const container = d3.select(wrap).append('svg')
+      .attr('width', fullW).attr('height', H + M.top + M.bottom)
+      .style('display','block').style('margin-bottom','4px');
+
+    const g = container.append('g').attr('transform', `translate(${M.left},${M.top})`);
+
+    const xSc = d3.scaleLinear().domain(xDomain).range([0, W]);
+    const maxCount = d3.max(h.bins, b => b[2]);
+    // y domain starts at 0 — always
+    const ySc = d3.scaleLinear().domain([0, maxCount * 1.04]).range([H, 0]);
+
+    // Fail zone fill: from the start of the score range to the threshold
+    if (thr) {
+      const failX0 = xSc(toDisp(200)); // left edge of first possible score
+      const failX1 = xSc(toDisp(thr.scaled));
+      g.append('rect').attr('x', failX0).attr('y', 0)
+        .attr('width', Math.max(0, failX1 - failX0)).attr('height', H)
+        .attr('fill', 'rgba(220,38,38,.07)');
+    }
+
+    // Horizontal grid lines (including y=0 line)
+    g.selectAll('line.gy').data(ySc.ticks(4)).join('line').attr('class','gy')
+      .attr('x1', 0).attr('x2', W)
+      .attr('y1', d => ySc(d)).attr('y2', d => ySc(d))
+      .attr('stroke', d => d === 0 ? '#c4cedf' : '#dde3ef')
+      .attr('stroke-width', d => d === 0 ? 1.5 : 0.5)
+      .attr('stroke-dasharray', d => d === 0 ? null : '2,4');
+
+    // Bars — each starts from y=H (the zero line) upward
+    const binPx = xSc(toDisp(h.bins[0][1])) - xSc(toDisp(h.bins[0][0]));
+    g.selectAll('rect.bar').data(h.bins).join('rect').attr('class','bar')
+      .attr('x', d => xSc(toDisp(d[0])) + 1)
+      .attr('y', d => ySc(d[2]))
+      .attr('width', Math.max(2, binPx - 2))
+      .attr('height', d => H - ySc(d[2]))  // always anchored at H (y=0)
+      .attr('fill', d => {
+        const mid = (d[0] + d[1]) / 2;
+        return (thr && mid < thr.scaled) ? 'rgba(239,68,68,.7)' : col;
+      })
+      .attr('opacity', 0.85)
+      .on('mousemove', (ev, d) => tip(ev, s, [
+        ['Оноо', use100 ? `${(d[0]/8).toFixed(1)}–${(d[1]/8).toFixed(1)}%` : `${d[0].toFixed(0)}–${d[1].toFixed(0)}`],
+        ['Шалгуулагч', d[2].toLocaleString()],
+        ['Нийтийн %', (d[2] / h.stats.n * 100).toFixed(1) + '%'],
+      ])).on('mouseout', untip);
+
+    // Passing threshold vertical line
+    if (thr) {
+      const tx = xSc(toDisp(thr.scaled));
+      g.append('line').attr('x1', tx).attr('x2', tx).attr('y1', -12).attr('y2', H)
+        .attr('stroke', '#dc2626').attr('stroke-width', 1.8).attr('stroke-dasharray', '5,3');
+      g.append('text').attr('x', tx + 4).attr('y', -2)
+        .attr('font-size', '9px').attr('fill', '#dc2626')
+        .text(use100 ? `Босго ${(thr.scaled/8).toFixed(1)}%` : `Босго ${thr.scaled}`);
+    }
+
+    // Mean line
+    const mx = xSc(toDisp(h.stats.mean));
+    g.append('line').attr('x1', mx).attr('x2', mx).attr('y1', 0).attr('y2', H)
+      .attr('stroke', col).attr('stroke-width', 1.5).attr('stroke-dasharray', '3,3').attr('opacity', .8);
+
+    // Title + stats
+    const meanDisp = use100 ? (h.stats.mean/8).toFixed(1)+'%' : h.stats.mean.toFixed(0);
+    const medDisp  = use100 ? (h.stats.median/8).toFixed(1)+'%' : h.stats.median.toFixed(0);
+    const failPct  = D.grade_subject.find(r=>r.subject===s&&r.grade==='F')?.pct||0;
+    g.append('text').attr('x', 0).attr('y', -22)
+      .attr('font-size', '13px').attr('font-weight', '600').attr('fill', col).text(s);
+    g.append('text').attr('x', 0).attr('y', -9)
+      .attr('font-size', '10px').attr('fill', '#4a5d7a')
+      .text(`n=${h.stats.n.toLocaleString()}  ·  дундаж=${meanDisp}  ·  медиан=${medDisp}  ·  тэнцэхгүй=${failPct.toFixed(1)}%`);
+
+    // X axis
+    const tickFmt = use100 ? d => d+'%' : d => d;
+    g.append('g').attr('transform', `translate(0,${H})`)
+      .call(d3.axisBottom(xSc).ticks(8).tickFormat(tickFmt).tickSize(4))
+      .call(gr => {
+        gr.select('.domain').attr('stroke','#c4cedf');
+        gr.selectAll('text').attr('fill','#4a5d7a').attr('font-size','10px');
+        gr.selectAll('.tick line').attr('stroke','#c4cedf');
+      });
+
+    // Y axis with explicit 0 tick
+    g.append('g').call(d3.axisLeft(ySc).ticks(4).tickSize(4))
+      .call(gr => {
+        gr.select('.domain').attr('stroke','#c4cedf');
+        gr.selectAll('text').attr('fill','#4a5d7a').attr('font-size','10px');
+        gr.selectAll('.tick line').attr('stroke','#c4cedf');
+      });
+
+    // X axis label
+    g.append('text').attr('x', W/2).attr('y', H + 38)
+      .attr('text-anchor','middle').attr('font-size','10px').attr('fill','#7a8fa8')
+      .text(use100 ? 'Оноо (100% хувиар — 200=25%, 400=50%, 800=100%)' : 'Scaled оноо (200–800)');
+    // Y axis label
+    g.append('text').attr('transform','rotate(-90)').attr('x',-H/2).attr('y',-44)
+      .attr('text-anchor','middle').attr('font-size','10px').attr('fill','#7a8fa8')
+      .text('Шалгуулагч тоо');
+  });
+
+  // Shared legend
+  const leg = document.createElement('div');
+  leg.style.cssText = 'display:flex;gap:20px;padding:12px 0 4px;font-size:11px;color:#4a5d7a;flex-wrap:wrap';
+  leg.innerHTML = `
+    <span style="display:flex;align-items:center;gap:5px"><svg width="18" height="10"><rect width="18" height="10" fill="rgba(239,68,68,.65)" rx="2"/></svg> Тэнцэхгүй бүс (F)</span>
+    <span style="display:flex;align-items:center;gap:5px"><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5,3"/></svg> Тэнцэх босго</span>
+    <span style="display:flex;align-items:center;gap:5px"><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="#4f8ef7" stroke-width="1.5" stroke-dasharray="3,3"/></svg> Дундаж оноо</span>
+    ${use100 ? '<span style="color:#7a8fa8">100% масштаб: 400/800 = 50% · 640/800 = 80%</span>' : ''}`;
+  wrap.appendChild(leg);
+}
+
+function renderBox(wrap) {
+  const subjs=D.meta.subjects.filter(s=>selSubjs.has(s)); if(!subjs.length) return;
+  const M={top:16,right:24,bottom:72,left:54};
+  const W=(wrap.offsetWidth||860)-M.left-M.right, H=380-M.top-M.bottom;
+  const svg=d3.select(wrap).append('svg').attr('width',W+M.left+M.right).attr('height',H+M.top+M.bottom)
+    .append('g').attr('transform',`translate(${M.left},${M.top})`);
+
+  const xSc=d3.scaleBand().domain(subjs).range([0,W]).padding(.28);
+  const ySc=d3.scaleLinear().domain([195,810]).range([H,0]);
+
+  // grid
+  svg.selectAll('line.g').data(ySc.ticks(6)).join('line').attr('class','g')
+    .attr('x2',W).attr('y1',d=>ySc(d)).attr('y2',d=>ySc(d)).attr('stroke','#dde3ef').attr('stroke-dasharray','2,5');
+
+  subjs.forEach(s=>{
+    const h=D.histogram[s]; if(!h) return;
+    const col=SUBJ_COLORS[D.meta.subjects.indexOf(s)%SUBJ_COLORS.length];
+    const x=xSc(s), bw=xSc.bandwidth(), cx=x+bw/2, hw=bw*.38;
+    const thr=D.thresholds.find(t=>t.subject===s);
+    const g=svg.append('g');
+
+    // whiskers
+    [[h.stats.min,h.stats.q1],[h.stats.q3,h.stats.max]].forEach(([a,b])=>
+      g.append('line').attr('x1',cx).attr('x2',cx).attr('y1',ySc(a)).attr('y2',ySc(b))
+        .attr('stroke',col).attr('stroke-width',1.4).attr('opacity',.45));
+    // caps
+    [h.stats.min,h.stats.max].forEach(v=>
+      g.append('line').attr('x1',cx-hw*.5).attr('x2',cx+hw*.5).attr('y1',ySc(v)).attr('y2',ySc(v))
+        .attr('stroke',col).attr('stroke-width',1).attr('opacity',.35));
+    // IQR box
+    g.append('rect').attr('x',cx-hw).attr('y',ySc(h.stats.q3))
+      .attr('width',hw*2).attr('height',Math.abs(ySc(h.stats.q3)-ySc(h.stats.q1)))
+      .attr('fill',col).attr('opacity',.28).attr('rx',2);
+    // median
+    g.append('line').attr('x1',cx-hw).attr('x2',cx+hw).attr('y1',ySc(h.stats.median)).attr('y2',ySc(h.stats.median))
+      .attr('stroke',col).attr('stroke-width',2);
+    // mean dot
+    g.append('circle').attr('cx',cx).attr('cy',ySc(h.stats.mean)).attr('r',3).attr('fill',col).attr('opacity',.85);
+    // threshold
+    if(thr) g.append('line').attr('x1',cx-hw).attr('x2',cx+hw).attr('y1',ySc(thr.scaled)).attr('y2',ySc(thr.scaled))
+      .attr('stroke','#dc2626').attr('stroke-width',1).attr('stroke-dasharray','3,2').attr('opacity',.7);
+    // hover
+    g.append('rect').attr('x',x).attr('width',bw).attr('y',0).attr('height',H).attr('fill','transparent')
+      .on('mousemove',ev=>tip(ev,s,[['Max',h.stats.max],['Q3',h.stats.q3.toFixed(0)],
+        ['Медиан',h.stats.median.toFixed(0)],['Дундаж',h.stats.mean.toFixed(1)],
+        ['Q1',h.stats.q1.toFixed(0)],['Min',h.stats.min],
+        ['Тэнцэх',thr?thr.scaled:'—']]))
+      .on('mouseout',untip);
+  });
+
+  svg.append('g').attr('transform',`translate(0,${H})`)
+    .call(d3.axisBottom(xSc).tickSize(0))
+    .call(g=>{g.select('.domain').attr('stroke','#dde3ef');
+      g.selectAll('text').attr('fill','#4a5d7a').attr('font-size','11.5px')
+        .attr('transform','rotate(-22)').attr('text-anchor','end');});
+  svg.append('g').call(d3.axisLeft(ySc).ticks(6).tickSize(0))
+    .call(g=>{g.select('.domain').remove();g.selectAll('text').attr('fill','#7a8fa8').attr('font-size','10px');});
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HEATMAP
+// ─────────────────────────────────────────────────────────────────────────────
+function setHmMetric(m, btn) {
+  hmMetric = m;
+  document.querySelectorAll('#panel-heatmap .seg').forEach(b=>b.classList.remove('act'));
+  btn.classList.add('act'); renderHeatmap();
+}
+
+function renderHeatmap(extWrap) {
+  if (!D) return;
+  const wrap = extWrap || document.getElementById('heatmap-wrap'); wrap.innerHTML='';
+  const subjs=D.meta.subjects.filter(s=>selSubjs.has(s));
+  const states=D.meta.states.filter(s=>selStates.has(s));
+  if(!subjs.length||!states.length) return;
+
+  const isAvg  = hmMetric==='avg';
+  const isFail = hmMetric==='fail_rate';
+
+  let cellData;
+  if (isAvg) {
+    cellData = D.heatmap.filter(d=>states.includes(d.state)&&subjs.includes(d.subject));
+  } else {
+    cellData = (D.grade_heatmap||[]).filter(d=>states.includes(d.state)&&subjs.includes(d.subject));
+  }
+  const getValue = d => isAvg ? d.avg : d[hmMetric];
+  const vals = cellData.map(getValue).filter(v=>v!=null);
+  if (!vals.length) return;
+
+  const metricTitles = {
+    avg:          'Дундаж scaled оноо',
+    pass_rate:    'Босго давсан %',
+    fail_rate:    'Босго даваагүй %',
+    a_rate:       'A/A- хувь %',
+    above50_rate: '50%+ (≥400) давсан %',
+    above70_rate: '70%+ (≥560) давсан %',
+    above90_rate: '90%+ (≥720) давсан %',
+  };
+
+  const M={top:8,right:20,bottom:80,left:170};
+  const avail=(wrap.offsetWidth||860)-M.left-M.right;
+  const cW=Math.max(44, Math.floor(avail/subjs.length)), cH=30;
+  const W=cW*subjs.length, H=cH*states.length;
+
+  const svg=d3.select(wrap).append('svg').attr('width',W+M.left+M.right).attr('height',H+M.top+M.bottom)
+    .append('g').attr('transform',`translate(${M.left},${M.top})`);
+
+  const xSc=d3.scaleBand().domain(subjs).range([0,W]).padding(.04);
+  const ySc=d3.scaleBand().domain(states).range([0,H]).padding(.04);
+
+  const cSc = isFail
+    ? d3.scaleSequential().domain([d3.min(vals),d3.max(vals)]).interpolator(d3.interpolateRgb('#fca5a5','#991b1b'))
+    : d3.scaleSequential().domain([d3.min(vals),d3.max(vals)]).interpolator(d3.interpolateRgb('#bfdbfe','#1e40af'));
+
+  svg.selectAll('rect.c').data(cellData).join('rect').attr('class','c')
+    .attr('x',d=>xSc(d.subject)).attr('y',d=>ySc(d.state))
+    .attr('width',xSc.bandwidth()).attr('height',ySc.bandwidth()).attr('rx',2)
+    .attr('fill',d=>{ const v=getValue(d); return v!=null ? cSc(v) : '#e8ecf5'; })
+    .on('mousemove',(ev,d)=>{
+      const v=getValue(d);
+      tip(ev,`${d.state} · ${d.subject}`,[[metricTitles[hmMetric], isAvg?v?.toFixed(1):(v?.toFixed(1)+'%')]]);
+    }).on('mouseout',untip);
+
+  if(cW>=44) svg.selectAll('text.cv').data(cellData).join('text').attr('class','cv')
+    .attr('x',d=>xSc(d.subject)+xSc.bandwidth()/2).attr('y',d=>ySc(d.state)+ySc.bandwidth()/2)
+    .attr('text-anchor','middle').attr('dominant-baseline','middle')
+    .attr('font-size',Math.min(10,cH*.38)+'px')
+    .attr('fill','rgba(255,255,255,.92)')
+    .attr('pointer-events','none')
+    .text(d=>{ const v=getValue(d); return v!=null?(isAvg?v.toFixed(0):v.toFixed(1)+'%'):''; });
+
+  svg.append('g').attr('transform',`translate(0,${H})`).call(d3.axisBottom(xSc).tickSize(0))
+    .call(g=>{g.select('.domain').remove();
+      g.selectAll('text').attr('fill','#4a5d7a').attr('font-size','11px')
+        .attr('transform','rotate(-28)').attr('text-anchor','end');});
+  svg.append('g').call(d3.axisLeft(ySc).tickSize(0))
+    .call(g=>{g.select('.domain').remove();g.selectAll('text').attr('fill','#4a5d7a').attr('font-size','11px');});
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GRADES
+// ─────────────────────────────────────────────────────────────────────────────
+function setGradeView(v,btn) {
+  gradeView=v;
+  document.querySelectorAll('#panel-grades .seg').forEach(b=>b.classList.remove('act'));
+  btn.classList.add('act'); renderGrades();
+}
+function renderGrades() {
+  if(!D) return;
+  const wrap=document.getElementById('grades-wrap'); wrap.innerHTML='';
+  gradeView==='subj' ? renderGradesBySubj(wrap) : renderGradesByState(wrap);
+}
+
+function stackedBar(wrap, domainKey, domainVals, sourceArr, getKey, bottom, rotate, fontSize) {
+  const M={top:10,right:16,bottom,left:60};
+  const W=(wrap.offsetWidth||860)-M.left-M.right, H=520-M.top-M.bottom;
+  const svg=d3.select(wrap).append('svg').attr('width',W+M.left+M.right).attr('height',H+M.top+M.bottom)
+    .append('g').attr('transform',`translate(${M.left},${M.top})`);
+
+  const data=domainVals.map(v=>{
+    const row={[domainKey]:v};
+    GRADE_ORDER.forEach(g=>{ const m=sourceArr.find(r=>r[domainKey]===v&&r.grade===g); row[g]=m?m.pct:0; });
+    return row;
+  });
+
+  const xSc=d3.scaleBand().domain(domainVals).range([0,W]).padding(.18);
+  const ySc=d3.scaleLinear().domain([0,100]).range([H,0]);
+  const stk=d3.stack().keys(GRADE_ORDER)(data);
+
+  svg.selectAll('g.gg').data(stk).join('g').attr('class','gg').attr('fill',d=>GRADE_COLORS[d.key])
+    .selectAll('rect').data(d=>d).join('rect')
+    .attr('x',d=>xSc(d.data[domainKey])).attr('y',d=>ySc(d[1]))
+    .attr('height',d=>Math.max(0,ySc(d[0])-ySc(d[1]))).attr('width',xSc.bandwidth())
+    .on('mousemove',function(ev,d){
+      const g=d3.select(this.parentNode).datum().key;
+      tip(ev,d.data[domainKey],[['Дүн',g],['Хувь',(d[1]-d[0]).toFixed(1)+'%']]);
+    }).on('mouseout',untip);
+
+  svg.append('g').attr('transform',`translate(0,${H})`)
+    .call(d3.axisBottom(xSc).tickSize(0))
+    .call(g=>{g.select('.domain').attr('stroke','#dde3ef');
+      g.selectAll('text').attr('fill','#4a5d7a').attr('font-size',fontSize+'px')
+        .attr('transform',`rotate(${rotate})`).attr('text-anchor','end');});
+  svg.append('g').call(d3.axisLeft(ySc).ticks(5).tickFormat(d=>d+'%').tickSize(-W))
+    .call(g=>{g.select('.domain').remove();
+      g.selectAll('line').attr('stroke','#dde3ef').attr('stroke-dasharray','2,5');
+      g.selectAll('text').attr('fill','#7a8fa8').attr('font-size','10px');});
+
+  // grade legend
+  const leg=document.createElement('div'); leg.className='legend';
+  GRADE_ORDER.forEach(g=>{
+    const el=document.createElement('div'); el.className='leg-item';
+    el.innerHTML=`<div class="leg-sw" style="background:${GRADE_COLORS[g]}"></div>${g}`;
+    leg.appendChild(el);
+  });
+  wrap.appendChild(leg);
+}
+
+function renderGradesBySubj(wrap) {
+  stackedBar(wrap,'subject',D.meta.subjects.filter(s=>selSubjs.has(s)),D.grade_subject,'subject',70,-20,11.5);
+}
+function renderGradesByState(wrap) {
+  stackedBar(wrap,'state',D.meta.states.filter(s=>selStates.has(s)),D.grade_state,'state',120,-35,10);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// THRESHOLDS
+// ─────────────────────────────────────────────────────────────────────────────
+function renderUniEligibility() {
+  if (!D || !D.uni_national) return;
+  const wrap = document.getElementById('uni-wrap'); wrap.innerHTML = '';
+
+  const unis = Object.keys(D.uni_thresholds).sort((a,b) => D.uni_thresholds[a] - D.uni_thresholds[b]);
+  const natPcts = unis.map(u => ({ uni: u, thresh: D.uni_thresholds[u], pct: D.uni_national[u] }));
+
+  // ── National bar chart ────────────────────────────────────────────────────
+  const ML = { top: 6, right: 70, bottom: 30, left: 140 };
+  const rowH = 36, W = Math.min(560, (wrap.offsetWidth || 700)) - ML.left - ML.right;
+  const H = unis.length * rowH;
+  const xSc = d3.scaleLinear([0, 100], [0, W]);
+  const ySc = d3.scaleBand(unis, [0, H]).padding(0.25);
+  const colSc = d3.scaleSequential([0, 100], d3.interpolateRgb('#bfdbfe', '#1e40af'));
+
+  const svg = d3.select(wrap).append('svg')
+    .attr('width', W + ML.left + ML.right)
+    .attr('height', H + ML.top + ML.bottom);
+  const g = svg.append('g').attr('transform', `translate(${ML.left},${ML.top})`);
+
+  // x-axis
+  g.append('g').attr('transform', `translate(0,${H})`)
+    .call(d3.axisBottom(xSc).ticks(5).tickFormat(d => d + '%'))
+    .call(ax => ax.select('.domain').remove())
+    .call(ax => ax.selectAll('line').attr('stroke', 'var(--border)'))
+    .call(ax => ax.selectAll('text').attr('fill', 'var(--text3)').attr('font-size', '10px'));
+
+  g.selectAll('.grid').data(xSc.ticks(5)).join('line')
+    .attr('class','grid').attr('x1', d=>xSc(d)).attr('x2', d=>xSc(d))
+    .attr('y1',0).attr('y2',H).attr('stroke','var(--border)').attr('stroke-dasharray','3,3');
+
+  g.selectAll('rect').data(natPcts).join('rect')
+    .attr('y', d => ySc(d.uni))
+    .attr('width', d => xSc(d.pct))
+    .attr('height', ySc.bandwidth())
+    .attr('rx', 3)
+    .attr('fill', d => colSc(d.pct));
+
+  // University name + threshold label on left
+  g.selectAll('.lbl-uni').data(natPcts).join('text')
+    .attr('class','lbl-uni')
+    .attr('x', -8).attr('y', d => ySc(d.uni) + ySc.bandwidth()/2)
+    .attr('dy', '0.35em').attr('text-anchor', 'end')
+    .attr('font-size', '12px').attr('font-weight', '600').attr('fill', 'var(--text)')
+    .text(d => d.uni);
+
+  g.selectAll('.lbl-thr').data(natPcts).join('text')
+    .attr('class','lbl-thr')
+    .attr('x', -8).attr('y', d => ySc(d.uni) + ySc.bandwidth()/2 + 13)
+    .attr('dy', '0.35em').attr('text-anchor', 'end')
+    .attr('font-size', '9px').attr('fill', 'var(--text3)')
+    .text(d => `≥${d.thresh} оноо`);
+
+  // % value on right
+  g.selectAll('.lbl-pct').data(natPcts).join('text')
+    .attr('class','lbl-pct')
+    .attr('x', d => xSc(d.pct) + 5).attr('y', d => ySc(d.uni) + ySc.bandwidth()/2)
+    .attr('dy', '0.35em').attr('font-size', '12px').attr('font-weight', '700')
+    .attr('fill', 'var(--text2)')
+    .text(d => d.pct.toFixed(1) + '%');
+
+  // ── Province table ────────────────────────────────────────────────────────
+  const tbl = document.createElement('div');
+  tbl.style.cssText = 'margin-top:24px;overflow-x:auto';
+
+  const pctColorScale = v => {
+    const t = Math.max(0, Math.min(1, v / 100));
+    return d3.interpolateRgb('#eff6ff', '#1e40af')(t);
+  };
+  const textColor = v => v > 55 ? '#fff' : 'var(--text)';
+
+  const rows = [...D.uni_eligibility].sort((a,b) => {
+    const aAvg = unis.reduce((s,u) => s + (a[u]||0), 0) / unis.length;
+    const bAvg = unis.reduce((s,u) => s + (b[u]||0), 0) / unis.length;
+    return bAvg - aAvg;
+  });
+
+  tbl.innerHTML = `
+    <table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead>
+        <tr style="background:var(--bg2)">
+          <th style="text-align:left;padding:8px 10px;font-weight:600;color:var(--text);border-bottom:2px solid var(--border);white-space:nowrap">Аймаг / Дүүрэг</th>
+          ${unis.map(u => `<th style="padding:8px 8px;font-weight:600;color:var(--text);border-bottom:2px solid var(--border);white-space:nowrap;text-align:center">${u}<br><span style="font-weight:400;color:var(--text3);font-size:10px">≥${D.uni_thresholds[u]}</span></th>`).join('')}
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(r => `
+          <tr style="border-bottom:1px solid var(--border)">
+            <td style="padding:6px 10px;font-weight:500;color:var(--text);white-space:nowrap">${r.state.replace(' аймаг','').replace(' дүүрэг','')}</td>
+            ${unis.map(u => {
+              const v = r[u] ?? 0;
+              return `<td style="padding:6px 8px;text-align:center;background:${pctColorScale(v)};color:${textColor(v)};font-weight:600">${v.toFixed(1)}%</td>`;
+            }).join('')}
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    <div style="margin-top:8px;font-size:10px;color:var(--text3)">* Нэг хичээлийн оноо бүрт тооцсон. Бодит элсэлт нь тодорхой хичээлүүдийн хослолоос хамаарна.</div>`;
+  wrap.appendChild(tbl);
+}
+
+function renderThresholds() {
+  if (!D) return;
+  const wrap=document.getElementById('thr-wrap'); wrap.innerHTML='';
+  const thr=D.thresholds.filter(t=>selSubjs.has(t.subject));
+  if(!thr.length) return;
+
+  const sorted=[...thr].sort((a,b)=>a.raw_pct-b.raw_pct);
+  const M={top:8,right:180,bottom:40,left:100};
+  const W=Math.min(580,(wrap.offsetWidth||860))-M.left-M.right, H=sorted.length*38;
+
+  const svg=d3.select(wrap).append('svg').attr('width',W+M.left+M.right).attr('height',H+M.top+M.bottom)
+    .append('g').attr('transform',`translate(${M.left},${M.top})`);
+
+  const ySc=d3.scaleBand().domain(sorted.map(d=>d.subject)).range([0,H]).padding(.3);
+  const xSc=d3.scaleLinear().domain([0,60]).range([0,W]);
+  const cSc=d3.scaleSequential().domain([0,60]).interpolator(d3.interpolateRgb('#fca5a5','#991b1b'));
+
+  // grid
+  svg.selectAll('line.g').data(xSc.ticks(6)).join('line').attr('class','g')
+    .attr('x1',d=>xSc(d)).attr('x2',d=>xSc(d)).attr('y2',H).attr('stroke','#dde3ef').attr('stroke-dasharray','2,5');
+
+  svg.selectAll('rect.b').data(sorted).join('rect').attr('class','b')
+    .attr('x',0).attr('y',d=>ySc(d.subject)).attr('height',ySc.bandwidth())
+    .attr('width',d=>xSc(d.raw_pct)).attr('fill',d=>cSc(d.raw_pct)).attr('rx',3)
+    .on('mousemove',(ev,d)=>tip(ev,d.subject,[
+      ['Scaled босго',d.scaled+' / 800'],['800-аас %',d.scaled_pct+'%'],
+      ['Цэвэр зөв',d.raw+' / '+d.max_raw],['Цэвэр %',d.raw_pct+'%']
+    ])).on('mouseout',untip);
+
+  svg.selectAll('text.bv').data(sorted).join('text').attr('class','bv')
+    .attr('x',d=>xSc(d.raw_pct)+7).attr('y',d=>ySc(d.subject)+ySc.bandwidth()/2)
+    .attr('dominant-baseline','middle').attr('font-size','10.5px').attr('fill','#4a5d7a')
+    .text(d=>`${d.raw}/${d.max_raw} · ${d.raw_pct}%`);
+
+  svg.append('g').call(d3.axisLeft(ySc).tickSize(0))
+    .call(g=>{g.select('.domain').remove();g.selectAll('text').attr('fill','#4a5d7a').attr('font-size','12px');});
+  svg.append('g').attr('transform',`translate(0,${H})`)
+    .call(d3.axisBottom(xSc).ticks(6).tickFormat(d=>d+'%').tickSize(0))
+    .call(g=>{g.select('.domain').attr('stroke','#dde3ef');g.selectAll('text').attr('fill','#7a8fa8').attr('font-size','10px');});
+  svg.append('text').attr('x',W/2).attr('y',H+34).attr('text-anchor','middle')
+    .attr('font-size','10px').attr('fill','#7a8fa8').text('Зөв хариулсан асуултын хувь (%) — тэнцэх хамгийн бага');
+
+  // table
+  const t=document.createElement('div'); t.className='tbl-wrap';
+  t.innerHTML=`<table><thead><tr>
+    <th>Хичээл</th><th>Scaled босго</th><th>800-аас %</th>
+    <th>Зөв хариулт</th><th>Цэвэр %</th><th>Дүн</th>
+  </tr></thead><tbody>${
+    D.thresholds.filter(t=>selSubjs.has(t.subject)).map(r=>`<tr>
+      <td>${r.subject}</td>
+      <td class="num">${r.scaled}</td>
+      <td class="num">${r.scaled_pct}%</td>
+      <td class="num">${r.raw}</td>
+      <td><div class="bcell"><div class="bfill" style="width:${r.raw_pct*2}px;background:${d3.interpolateRgb('#fca5a5','#991b1b')(r.raw_pct/60)}"></div><span class="num">${r.raw_pct}%</span></div></td>
+      <td style="color:#16a34a;font-weight:600">D-</td>
+    </tr>`).join('')
+  }</tbody></table>`;
+  // Qualifying score explanation box
+  const explainDiv = document.createElement('div'); explainDiv.className='callout';
+  explainDiv.style.marginTop='20px';
+  explainDiv.innerHTML=`<strong>Их сургуульд элсэх оноо (100-аас):</strong> Scaled оноо нь 200–800 хооронд байдаг. Тэнцэх доод босго нь бүх хичээлд ойролцоогоор <strong>400 / 800</strong> — энэ нь оноог 100-тай харьцуулбал <strong>50 / 100</strong>. Цэвэр асуултын хувьд хичээл тус бүр өөр: Математикт зөвхөн <strong>14%</strong> (14/99), Орос хэлд <strong>43%</strong> (43/100) зөв хариулсан нь тэнцэхэд хангалттай. Scaling системийн улмаас ижил % зөв хариулт хичээлүүдийн хооронд ижил scaled оноо өгдөггүй.`;
+  wrap.appendChild(explainDiv);
+  wrap.appendChild(t);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BAND TABLE (above 80% / 60% / 40% of 800)
+// ─────────────────────────────────────────────────────────────────────────────
+let bandView = 'subject';
+function setBandView(v, btn) {
+  bandView = v;
+  document.querySelectorAll('#panel-thresholds .card:last-child .seg').forEach(b=>b.classList.remove('act'));
+  btn.classList.add('act');
+  renderBandTable();
+}
+
+function renderBandTable() {
+  const wrap = document.getElementById('band-wrap'); if (!wrap||!D) return;
+  wrap.innerHTML='';
+  // Thresholds: 80% of 800 = 640, 60% = 480, 40% = 320
+  const T80=640, T60=480, T40=320;
+
+  const callout = document.createElement('div'); callout.className='callout';
+  callout.innerHTML=`Scaled оноог 800-аас хувиар тооцоход: <strong>80%</strong> = 640 оноо · <strong>60%</strong> = 480 оноо · <strong>40%</strong> = 320 оноо. Тэнцэх босго нь <strong>50%</strong> (400 оноо) тул 60%+ авсан нь шилдэг гүйцэтгэлийг илтгэнэ.`;
+  wrap.appendChild(callout);
+
+  const div = document.createElement('div'); div.className='tbl-wrap';
+  if (bandView==='subject') {
+    const subjs = D.meta.subjects.filter(s=>selSubjs.has(s));
+    const rows = subjs.map(s=>{
+      const h=D.histogram[s]; if(!h) return null;
+      const total=h.stats.n||1;
+      const calc=(thr)=>h.bins.filter(b=>(b[0]+b[1])/2>=thr).reduce((a,b)=>a+b[2],0);
+      return {label:s, n:total, a80:calc(T80), a60:calc(T60), a40:calc(T40)};
+    }).filter(Boolean);
+    div.innerHTML=`<table><thead><tr>
+      <th>Хичээл</th><th>Нийт шалгуулагч</th>
+      <th>≥640 оноо (80%+)</th><th>Хувь</th>
+      <th>≥480 оноо (60%+)</th><th>Хувь</th>
+      <th>≥320 оноо (40%+)</th><th>Хувь</th>
+    </tr></thead><tbody>${rows.map(r=>`<tr>
+      <td>${r.label}</td>
+      <td class="num">${r.n.toLocaleString()}</td>
+      <td class="num">${r.a80.toLocaleString()}</td><td class="num" style="color:#16a34a">${(r.a80/r.n*100).toFixed(1)}%</td>
+      <td class="num">${r.a60.toLocaleString()}</td><td class="num" style="color:#eab308">${(r.a60/r.n*100).toFixed(1)}%</td>
+      <td class="num">${r.a40.toLocaleString()}</td><td class="num" style="color:#4a5d7a">${(r.a40/r.n*100).toFixed(1)}%</td>
+    </tr>`).join('')}</tbody></table>`;
+  } else {
+    const states = D.meta.states.filter(s=>selStates.has(s));
+    const subjs  = D.meta.subjects.filter(s=>selSubjs.has(s));
+    const rows = states.map(st=>{
+      // Approximate using grade_state percentages × student count
+      const gm = {};
+      D.grade_state.filter(r=>r.state===st).forEach(r=>gm[r.grade]=r);
+      const total = D.map_data[st]?.count||0;
+      // A/A- proxy for 80%+, B/B- for 60%+, C+ for 40%+
+      const a80 = Math.round(((gm['A']?.pct||0)+(gm['A-']?.pct||0))/100*total);
+      const a60 = Math.round(((gm['A']?.pct||0)+(gm['A-']?.pct||0)+(gm['B']?.pct||0)+(gm['B-']?.pct||0))/100*total);
+      const a40 = Math.round((100-(gm['F']?.pct||0)-(gm['D-']?.pct||0))/100*total);
+      return {label:st, total, a80, a60, a40};
+    });
+    div.innerHTML=`<table><thead><tr>
+      <th>Аймаг / Дүүрэг</th><th>Нийт шалгуулагч</th>
+      <th>A/A- дүн (≥640 ойролцоо)</th><th>Хувь</th>
+      <th>B+ дүн (≥480 ойролцоо)</th><th>Хувь</th>
+      <th>C+ дүн (≥320 ойролцоо)</th><th>Хувь</th>
+    </tr></thead><tbody>${rows.map(r=>`<tr>
+      <td>${r.label}</td>
+      <td class="num">${r.total.toLocaleString()}</td>
+      <td class="num">${r.a80.toLocaleString()}</td><td class="num" style="color:#16a34a">${r.total?(r.a80/r.total*100).toFixed(1):'0'}%</td>
+      <td class="num">${r.a60.toLocaleString()}</td><td class="num" style="color:#eab308">${r.total?(r.a60/r.total*100).toFixed(1):'0'}%</td>
+      <td class="num">${r.a40.toLocaleString()}</td><td class="num" style="color:#4a5d7a">${r.total?(r.a40/r.total*100).toFixed(1):'0'}%</td>
+    </tr>`).join('')}</tbody></table>`;
+  }
+  wrap.appendChild(div);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TOOLTIP
+// ─────────────────────────────────────────────────────────────────────────────
+// UNIFIED DASHBOARD
+// ─────────────────────────────────────────────────────────────────────────────
+function renderUnified() {
+  if (!D) return;
+  const wrap = document.getElementById('unified-wrap'); wrap.innerHTML = '';
+
+  const selStateArr = D.meta.states.filter(s => selStates.has(s));
+  const isAll = selStateArr.length !== 1;
+  const state = isAll ? null : selStateArr[0];
+
+  const md    = (!isAll && state) ? (D.map_data[state] || {}) : {};
+  const subjs = D.meta.subjects.filter(s => selSubjs.has(s));
+
+  const natAvgBySubj = {};
+  subjs.forEach(s => { const h=D.histogram[s]; if(h) natAvgBySubj[s]=h.stats.mean; });
+  // Weighted national mean (correct — accounts for different subject enrollment sizes)
+  let _natWS = 0, _natWN = 0;
+  subjs.forEach(s => { const h=D.histogram[s]; if(!h) return; _natWS += h.stats.mean*h.stats.n; _natWN += h.stats.n; });
+  const natAvg = _natWN ? _natWS/_natWN : 0;
+
+  // ── Section helper ───────────────────────────────────────────────────────────
+  const sec = (title, sub='') => {
+    const d = document.createElement('div');
+    d.style.cssText = 'margin-bottom:6px;padding-top:4px';
+    d.innerHTML = `<div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.9px;padding:0 0 6px;margin-bottom:10px;border-bottom:1px solid var(--border)">${title}${sub?`<span style="font-weight:400;text-transform:none;letter-spacing:0;margin-left:6px;color:var(--text3)">${sub}</span>`:''}</div>`;
+    wrap.appendChild(d);
+    return d;
+  };
+  const card = (inner, mt='20px') => {
+    const d = document.createElement('div');
+    d.className = 'card'; d.style.marginBottom = mt;
+    if (inner) d.appendChild(inner);
+    wrap.appendChild(d); return d;
+  };
+
+  // ── KPI row ─────────────────────────────────────────────────────────────────
+  let stAvg;
+  if (isAll) {
+    const rows = D.heatmap.filter(r => selStates.has(r.state) && selSubjs.has(r.subject));
+    const ws = d3.sum(rows, r=>r.avg*r.n), wn = d3.sum(rows, r=>r.n);
+    stAvg = wn ? ws/wn : natAvg;
+  } else {
+    const hmRows = D.heatmap.filter(r=>r.state===state&&selSubjs.has(r.subject));
+    const ws = d3.sum(hmRows, r=>r.avg*r.n), wn = d3.sum(hmRows, r=>r.n);
+    stAvg = wn ? ws/wn : md.avg;
+  }
+
+
+  // ── Subject popularity chart ──────────────────────────────────────────────────
+  sec('Хичээлийн оролцоо', '— хэдэн шалгуулагч тухайн хичээлийн шалгалт өгсөн');
+  const popCard = document.createElement('div');
+  popCard.className = 'card';
+  popCard.style.marginBottom = '20px';
+  wrap.appendChild(popCard);
+
+  const popData = D.meta.subjects
+    .filter(s => selSubjs.has(s))
+    .map(s => ({ subject: s, n: isAll
+      ? d3.sum(D.heatmap.filter(r => selStates.has(r.state) && r.subject === s), r => r.n)
+      : (D.heatmap.find(r => r.state === state && r.subject === s)?.n || 0)
+    }))
+    .sort((a, b) => b.n - a.n);
+
+  if (popData.length) {
+    const ML = { top: 6, right: 60, bottom: 6, left: 110 };
+    const rowH = 34, H = popData.length * rowH;
+    const W = (popCard.offsetWidth || 700) - ML.left - ML.right;
+    const xMax = popData[0].n;
+    const xSc = d3.scaleLinear([0, xMax], [0, W]);
+    const ySc = d3.scaleBand(popData.map(d => d.subject), [0, H]).padding(0.25);
+    const svg = d3.select(popCard).append('svg')
+      .attr('width', W + ML.left + ML.right)
+      .attr('height', H + ML.top + ML.bottom);
+    const g = svg.append('g').attr('transform', `translate(${ML.left},${ML.top})`);
+
+    g.selectAll('rect').data(popData).join('rect')
+      .attr('y', d => ySc(d.subject))
+      .attr('width', d => xSc(d.n))
+      .attr('height', ySc.bandwidth())
+      .attr('rx', 3)
+      .attr('fill', '#3b82f6');
+
+    g.selectAll('.lbl-sub').data(popData).join('text')
+      .attr('class','lbl-sub')
+      .attr('x', -6).attr('y', d => ySc(d.subject) + ySc.bandwidth()/2)
+      .attr('dy','0.35em').attr('text-anchor','end')
+      .attr('font-size','11px').attr('fill','var(--text)')
+      .text(d => d.subject);
+
+    g.selectAll('.lbl-val').data(popData).join('text')
+      .attr('class','lbl-val')
+      .attr('x', d => xSc(d.n) + 5).attr('y', d => ySc(d.subject) + ySc.bandwidth()/2)
+      .attr('dy','0.35em').attr('font-size','11px').attr('font-weight','600')
+      .attr('fill','var(--text2)')
+      .text(d => d.n.toLocaleString());
+  }
+
+  // ── 1. Газрын зураг ─────────────────────────────────────────────────────────
+  sec('Газрын зураг', '— аймаг/дүүрэг тус бүрийн дундаж оноо');
+  const mapDiv = document.createElement('div');
+  card(mapDiv);
+  renderMap(mapDiv);
+
+  // ── 2. Province-specific dumbbell + pass/fail (hidden when isAll) ────────────
+  if (!isAll) {
+    sec('Аймгийн шинжилгээ', `— ${state}`);
+    const g2 = document.createElement('div');
+    g2.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px';
+
+    // Left: dumbbell province vs national
+    const lc = document.createElement('div');
+    lc.className = 'card'; lc.style.marginBottom='0';
+    lc.innerHTML = `<div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:12px">Хичээл тус бүр — улсын дунджтай харьцуулалт</div>`;
+    const subStats = subjs.map(s=>{
+      const stRow=D.heatmap.find(r=>r.state===state&&r.subject===s);
+      return {s, stVal:stRow?.avg||null, natVal:natAvgBySubj[s]||null};
+    }).filter(d=>d.stVal&&d.natVal).sort((a,b)=>a.stVal-b.stVal);
+    if (subStats.length) {
+      const ML={top:4,right:16,bottom:22,left:90}, HH=subStats.length*34;
+      const WW=Math.max(200,(lc.offsetWidth||380)-ML.left-ML.right);
+      const allV=[...subStats.map(d=>d.stVal),...subStats.map(d=>d.natVal)];
+      const xS=d3.scaleLinear().domain([d3.min(allV)-20,d3.max(allV)+20]).range([0,WW]);
+      const yS=d3.scaleBand().domain(subStats.map(d=>d.s)).range([0,HH]).padding(.35);
+      const svgL=d3.select(lc).append('svg').attr('width',WW+ML.left+ML.right).attr('height',HH+ML.top+ML.bottom)
+        .append('g').attr('transform',`translate(${ML.left},${ML.top})`);
+      svgL.append('line').attr('x1',xS(natAvg)).attr('x2',xS(natAvg)).attr('y1',0).attr('y2',HH)
+        .attr('stroke','#b0bdd0').attr('stroke-width',1).attr('stroke-dasharray','3,3');
+      svgL.selectAll('line.db').data(subStats).join('line').attr('class','db')
+        .attr('x1',d=>xS(Math.min(d.stVal,d.natVal))).attr('x2',d=>xS(Math.max(d.stVal,d.natVal)))
+        .attr('y1',d=>yS(d.s)+yS.bandwidth()/2).attr('y2',d=>yS(d.s)+yS.bandwidth()/2)
+        .attr('stroke','#c4cedf').attr('stroke-width',2);
+      svgL.selectAll('circle.nat').data(subStats).join('circle').attr('class','nat')
+        .attr('cx',d=>xS(d.natVal)).attr('cy',d=>yS(d.s)+yS.bandwidth()/2).attr('r',4).attr('fill','#7a8fa8');
+      svgL.selectAll('circle.st').data(subStats).join('circle').attr('class','st')
+        .attr('cx',d=>xS(d.stVal)).attr('cy',d=>yS(d.s)+yS.bandwidth()/2).attr('r',5)
+        .attr('fill',d=>d.stVal>=d.natVal?'#1d4ed8':'#991b1b');
+      svgL.append('g').call(d3.axisLeft(yS).tickSize(0))
+        .call(g=>{g.select('.domain').remove();g.selectAll('text').attr('fill','#4a5d7a').attr('font-size','10px');});
+      svgL.append('g').attr('transform',`translate(0,${HH})`).call(d3.axisBottom(xS).ticks(4).tickSize(0))
+        .call(g=>{g.select('.domain').attr('stroke','#dde3ef');g.selectAll('text').attr('fill','#7a8fa8').attr('font-size','9px');});
+      const leg=document.createElement('div'); leg.style.cssText='font-size:10px;color:var(--text3);margin-top:6px;display:flex;gap:12px';
+      leg.innerHTML=`<span>● <span style="color:#1d4ed8">Дундажаас өндөр</span></span><span>● <span style="color:#991b1b">Дундажаас доогуур</span></span>`;
+      lc.appendChild(leg);
+    }
+
+    // Right: pass/fail stacked bars
+    const rc = document.createElement('div');
+    rc.className = 'card'; rc.style.marginBottom='0';
+    rc.innerHTML = `<div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:12px">Хичээл тус бүрийн босго давсан / даваагүй</div>`;
+    const ghRows = (D.grade_heatmap||[]).filter(r=>r.state===state&&selSubjs.has(r.subject));
+    if (ghRows.length) {
+      const subSorted=[...ghRows].sort((a,b)=>a.pass_rate-b.pass_rate);
+      const MR={top:4,right:60,bottom:22,left:90}, HHR=subSorted.length*30;
+      const WWR=Math.max(200,(rc.offsetWidth||380)-MR.left-MR.right);
+      const xSR=d3.scaleLinear().domain([0,100]).range([0,WWR]);
+      const ySR=d3.scaleBand().domain(subSorted.map(d=>d.subject)).range([0,HHR]).padding(.2);
+      const svgR=d3.select(rc).append('svg').attr('width',WWR+MR.left+MR.right).attr('height',HHR+MR.top+MR.bottom)
+        .append('g').attr('transform',`translate(${MR.left},${MR.top})`);
+      svgR.selectAll('rect.pass').data(subSorted).join('rect').attr('class','pass')
+        .attr('x',0).attr('y',d=>ySR(d.subject)).attr('width',d=>xSR(d.pass_rate)).attr('height',ySR.bandwidth())
+        .attr('fill','#bfdbfe').attr('rx',2)
+        .on('mousemove',(ev,d)=>tip(ev,d.subject,[['Босго давсан',d.pass_rate+'%'],['n',d.n]])).on('mouseout',untip);
+      svgR.selectAll('rect.fail').data(subSorted).join('rect').attr('class','fail')
+        .attr('x',d=>xSR(d.pass_rate)).attr('y',d=>ySR(d.subject))
+        .attr('width',d=>xSR(d.fail_rate)).attr('height',ySR.bandwidth())
+        .attr('fill','#fca5a5').attr('rx',2)
+        .on('mousemove',(ev,d)=>tip(ev,d.subject,[['Босго даваагүй',d.fail_rate+'%'],['n',d.n]])).on('mouseout',untip);
+      svgR.selectAll('text.lbl').data(subSorted).join('text').attr('class','lbl')
+        .attr('x',d=>xSR(d.pass_rate)+4).attr('y',d=>ySR(d.subject)+ySR.bandwidth()/2)
+        .attr('dominant-baseline','middle').attr('font-size','9px').attr('fill','#991b1b')
+        .text(d=>d.fail_rate.toFixed(1)+'%');
+      svgR.append('g').call(d3.axisLeft(ySR).tickSize(0))
+        .call(g=>{g.select('.domain').remove();g.selectAll('text').attr('fill','#4a5d7a').attr('font-size','10px');});
+      svgR.append('g').attr('transform',`translate(0,${HHR})`).call(d3.axisBottom(xSR).ticks(4).tickFormat(d=>d+'%').tickSize(0))
+        .call(g=>{g.select('.domain').attr('stroke','#dde3ef');g.selectAll('text').attr('fill','#7a8fa8').attr('font-size','9px');});
+    }
+
+    g2.appendChild(lc); g2.appendChild(rc);
+    wrap.appendChild(g2);
+  }
+
+  // ── 3. Онооны тархалт ─────────────────────────────────────────────────────
+  sec('Онооны тархалт', '— хичээл тус бүрийн scaled оноо');
+  const histCard = document.createElement('div'); histCard.className='card';
+  wrap.appendChild(histCard);
+  renderHistogram(histCard);
+
+  // ── 4. Аймаг × Хичээл хамгийн дундаж оноо ──────────────────────────────────
+  sec('Аймаг × Хичээл харьцуулалт', '— одоогийн метрик');
+  const hmDiv = document.createElement('div');
+  card(hmDiv);
+  renderHeatmap(hmDiv);
+
+  // ── 5. Тэнцэх босго ─────────────────────────────────────────────────────────
+  sec('Тэнцэх босго', '— хичээл тус бүрийн анхны оноогоор');
+  const thrCard = document.createElement('div'); thrCard.className = 'card';
+  wrap.appendChild(thrCard);
+  const thrData = D.thresholds.filter(t=>selSubjs.has(t.subject)).sort((a,b)=>a.raw_pct-b.raw_pct);
+  const ghForState = isAll ? {} : Object.fromEntries((D.grade_heatmap||[]).filter(r=>r.state===state&&selSubjs.has(r.subject)).map(r=>[r.subject,r]));
+  if (thrData.length) {
+    const MT={top:6,right:isAll?20:240,bottom:26,left:100};
+    const WT=Math.max(200,(thrCard.offsetWidth||780)-MT.left-MT.right), HT=thrData.length*38;
+    const svgT=d3.select(thrCard).append('svg').attr('width',WT+MT.left+MT.right).attr('height',HT+MT.top+MT.bottom)
+      .append('g').attr('transform',`translate(${MT.left},${MT.top})`);
+    const xT=d3.scaleLinear().domain([0,60]).range([0,WT]);
+    const yT=d3.scaleBand().domain(thrData.map(d=>d.subject)).range([0,HT]).padding(.3);
+    const cT=d3.scaleSequential().domain([0,60]).interpolator(d3.interpolateRgb('#fca5a5','#991b1b'));
+    svgT.selectAll('line.g').data(xT.ticks(5)).join('line').attr('class','g')
+      .attr('x1',d=>xT(d)).attr('x2',d=>xT(d)).attr('y2',HT).attr('stroke','#dde3ef').attr('stroke-dasharray','2,5');
+    svgT.selectAll('rect.b').data(thrData).join('rect').attr('class','b')
+      .attr('x',0).attr('y',d=>yT(d.subject)).attr('height',yT.bandwidth())
+      .attr('width',d=>xT(d.raw_pct)).attr('fill',d=>cT(d.raw_pct)).attr('rx',3);
+    if (!isAll) {
+      svgT.selectAll('circle.pd').data(thrData).join('circle').attr('class','pd')
+        .attr('cx',d=>{ const g=ghForState[d.subject]; return g?xT(Math.min(g.pass_rate/100*60,59)):null; })
+        .attr('cy',d=>yT(d.subject)+yT.bandwidth()/2).attr('r',5)
+        .attr('fill',d=>{ const g=ghForState[d.subject]; return g?(g.pass_rate>=50?'#1d4ed8':'#991b1b'):'none'; })
+        .attr('stroke','white').attr('stroke-width',1.5);
+      svgT.selectAll('text.tv').data(thrData).join('text').attr('class','tv')
+        .attr('x',d=>xT(d.raw_pct)+6).attr('y',d=>yT(d.subject)+yT.bandwidth()/2)
+        .attr('dominant-baseline','middle').attr('font-size','10px').attr('fill','#4a5d7a')
+        .text(d=>{ const g=ghForState[d.subject]; return g?`Аймаг: ${g.pass_rate}% давсан`:'' });
+    }
+    svgT.append('g').call(d3.axisLeft(yT).tickSize(0))
+      .call(g=>{g.select('.domain').remove();g.selectAll('text').attr('fill','#4a5d7a').attr('font-size','11px');});
+    svgT.append('g').attr('transform',`translate(0,${HT})`).call(d3.axisBottom(xT).ticks(5).tickFormat(d=>d+'%').tickSize(0))
+      .call(g=>{g.select('.domain').attr('stroke','#dde3ef');g.selectAll('text').attr('fill','#7a8fa8').attr('font-size','10px');});
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SCORE CONVERSION TABLE
+// ─────────────────────────────────────────────────────────────────────────────
+function renderConvTable() {
+  const wrap = document.getElementById('conv-wrap'); if (!wrap || !D || !D.grade_boundaries) return;
+  wrap.innerHTML = '';
+  const subj = document.getElementById('conv-subj-sel')?.value || D.meta.subjects[0];
+  const bounds = D.grade_boundaries[subj]; if (!bounds) return;
+
+  const GRADE_LABELS = {
+    'A':  'Онцгой',
+    'A-': 'Маш сайн',
+    'B':  'Сайн',
+    'B-': 'Харьцангуй сайн',
+    'C':  'Дундаж',
+    'C-': 'Дундаж доогуур',
+    'D':  'Хангалттай',
+    'D-': 'Тэнцэх доод хязгаар',
+    'F':  'Тэнцэхгүй',
+  };
+
+  // Reference table: canonical grade ranges (from data), conversion to 100%
+  const rows = ['A','A-','B','B-','C','C-','D','D-','F'].map(g => {
+    const b = bounds[g]; if (!b) return null;
+    const maxRaw = b.max_raw ?? D.thresholds.find(t=>t.subject===subj)?.max_raw ?? 100;
+    return {
+      grade: g,
+      label: GRADE_LABELS[g],
+      min800: b.min, max800: b.max,
+      min100: (b.min / 8).toFixed(1),
+      max100: (b.max / 8).toFixed(1),
+      rawMin: b.raw_min, rawMax: b.raw_max, maxRaw,
+      count: b.count, pct: b.pct,
+    };
+  }).filter(Boolean);
+
+  const total = rows.reduce((s,r)=>s+r.count, 0);
+
+  // Color per grade
+  const gc = {'A':'#15803d','A-':'#16a34a','B':'#65a30d','B-':'#a3e635','C':'#ca8a04','C-':'#d97706','D':'#dc2626','D-':'#b91c1c','F':'#450a0a'};
+
+  // Summary callout
+  const passRow = rows.find(r=>r.grade==='D-');
+  const failRow = rows.find(r=>r.grade==='F');
+  const callout = document.createElement('div'); callout.className='callout';
+  callout.innerHTML=`<strong>${subj}</strong> — 800-аас авсан оноог 8-д хуваавал 100 оноотой тэнцэнэ.
+    Тэнцэх доод оноо нь <strong>${passRow?.min800||400} / 800</strong> = <strong>${passRow ? (passRow.min800/8).toFixed(1) : '50.0'}%</strong> (D- дүн).
+    ${failRow ? `Тэнцэхгүй (F) шалгуулагч: <strong>${failRow.pct}%</strong> (${failRow.count.toLocaleString()} хүн).` : ''}`;
+  wrap.appendChild(callout);
+
+  // Main conversion table
+  const tblWrap = document.createElement('div'); tblWrap.className='tbl-wrap';
+  tblWrap.innerHTML=`<table>
+    <thead><tr>
+      <th>Дүн</th>
+      <th>Утга</th>
+      <th>Анхны оноо</th>
+      <th>Scaled оноо (800)</th>
+      <th>100-аас %</th>
+      <th>Шалгуулагч</th>
+      <th>Хувь</th>
+    </tr></thead>
+    <tbody>${rows.map(r=>`<tr style="${r.grade==='D-'?'background:rgba(234,179,8,.06);outline:1px solid #ca8a04;outline-offset:-1px':''}">
+      <td><span style="display:inline-block;padding:2px 8px;border-radius:4px;font-weight:700;font-size:12px;background:${gc[r.grade]}22;color:${gc[r.grade]};border:1px solid ${gc[r.grade]}44">${r.grade}</span></td>
+      <td style="color:var(--text2)">${r.label}${r.grade==='D-'?' ✓':r.grade==='F'?' ✗':''}</td>
+      <td class="num" style="font-weight:600;color:var(--text)">${r.rawMin != null ? `${r.rawMin}/${r.maxRaw} – ${r.rawMax}/${r.maxRaw}` : '—'}</td>
+      <td class="num">${r.min800} – ${r.max800}</td>
+      <td class="num" style="color:${gc[r.grade]};font-weight:600">${r.min100}% – ${r.max100}%</td>
+      <td class="num">${r.count.toLocaleString()}</td>
+      <td style="padding:6px 12px;min-width:110px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="flex:0 0 ${Math.round(r.pct*2)}px;height:8px;background:${gc[r.grade]};border-radius:2px;opacity:.8"></div>
+          <span style="font-size:10px;color:var(--text3)">${r.pct}%</span>
+        </div>
+      </td>
+    </tr>`).join('')}
+    <tr style="border-top:1px solid var(--border2);font-weight:600">
+      <td colspan="5" style="color:var(--text2)">Нийт</td>
+      <td class="num">${total.toLocaleString()}</td>
+      <td></td>
+    </tr>
+    </tbody>
+  </table>`;
+  wrap.appendChild(tblWrap);
+
+  // Visual bar chart of distribution
+  const chartDiv = document.createElement('div');
+  chartDiv.style.cssText='margin-top:20px';
+  chartDiv.innerHTML=`<div style="font-size:11px;font-weight:600;color:var(--text2);margin-bottom:10px">Дүнгийн хуваарилалт — ${subj}</div>`;
+  const barH = 40;
+  const MC={top:4,right:16,bottom:30,left:40};
+  const WC = (wrap.offsetWidth||860) - MC.left - MC.right;
+  const svgC = d3.select(chartDiv).append('svg').attr('width',WC+MC.left+MC.right).attr('height',barH+MC.top+MC.bottom)
+    .append('g').attr('transform',`translate(${MC.left},${MC.top})`);
+  const xC = d3.scaleLinear().domain([0, 100]).range([0, WC]);
+
+  // Stacked horizontal bar
+  let cumX = 0;
+  rows.forEach(r => {
+    const bW = xC(r.pct);
+    svgC.append('rect').attr('x', cumX).attr('y', 0).attr('width', bW).attr('height', barH)
+      .attr('fill', gc[r.grade])
+      .on('mousemove', ev => tip(ev, `${r.grade} · ${r.label}`, [
+        ['Анхны оноо', r.rawMin != null ? `${r.rawMin}/${r.maxRaw} – ${r.rawMax}/${r.maxRaw}` : '—'],
+        ['Scaled оноо', `${r.min800}–${r.max800}`],
+        ['100-аас', `${r.min100}%–${r.max100}%`],
+        ['Шалгуулагч', r.count.toLocaleString()],
+        ['Хувь', r.pct+'%'],
+      ])).on('mouseout', untip);
+    // Label inside bar if wide enough
+    if (bW > 22) {
+      svgC.append('text').attr('x', cumX + bW/2).attr('y', barH/2)
+        .attr('text-anchor','middle').attr('dominant-baseline','middle')
+        .attr('font-size','10px').attr('fill','rgba(255,255,255,.9)').attr('pointer-events','none')
+        .text(r.grade);
+    }
+    cumX += bW;
+  });
+  // Axis ticks
+  svgC.append('g').attr('transform',`translate(0,${barH})`).call(d3.axisBottom(xC).ticks(5).tickFormat(d=>d+'%').tickSize(0))
+    .call(g=>{g.select('.domain').attr('stroke','#dde3ef');g.selectAll('text').attr('fill','#7a8fa8').attr('font-size','9px');});
+
+  // Passing threshold marker
+  const passX = xC(rows.filter(r=>['F'].indexOf(r.grade)===-1).reduce((s,r)=>s+r.pct,0));
+  // Actually mark where F ends = pass zone begins
+  const failPct = rows.find(r=>r.grade==='F')?.pct||0;
+  const passStartX = xC(failPct);
+  // Draw from left: cumulative approach - F is last in our sort... wait, F is first in rows (hardest)
+  // Let me recalculate: rows are A, A-, B... F. The stacked bar goes A first.
+  // So the pass threshold line is at x = sum of all non-F pcts
+  const nonFPct = rows.filter(r=>r.grade!=='F').reduce((s,r)=>s+r.pct,0);
+  const thrX = xC(nonFPct);
+  svgC.append('line').attr('x1',thrX).attr('x2',thrX).attr('y1',-2).attr('y2',barH+2)
+    .attr('stroke','#eab308').attr('stroke-width',2);
+  svgC.append('text').attr('x',thrX+3).attr('y',-3).attr('font-size','9px').attr('fill','#eab308').text('Тэнцэх босго');
+
+  chartDiv.style.overflowX = 'auto';
+  wrap.appendChild(chartDiv);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+const tipEl=document.getElementById('tip');
+function tip(ev, title, rows) {
+  document.getElementById('tt-t').textContent=title;
+  document.getElementById('tt-b').innerHTML=rows.map(([k,v])=>
+    `<div class="tt-row"><span class="tt-k">${k}</span><span class="tt-v">${v}</span></div>`).join('');
+  tipEl.classList.add('vis');
+  moveTip(ev);
+}
+function untip() { tipEl.classList.remove('vis'); }
+function moveTip(ev) {
+  const x=ev.clientX+14, y=ev.clientY-8;
+  tipEl.style.left=Math.min(x,window.innerWidth-240)+'px';
+  tipEl.style.top=Math.min(y,window.innerHeight-160)+'px';
+}
+document.addEventListener('mousemove',e=>{ if(tipEl.classList.contains('vis')) moveTip(e); });
+</script>
+</body>
+</html>
