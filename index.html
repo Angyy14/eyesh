@@ -274,10 +274,10 @@ tr:hover td{background:var(--surface2)}
   <div class="panel" id="panel-dist">
     <div class="card">
       <div class="card-hdr">
-        <div><div class="card-title">Хичээл тус бүрийн оноо тархалт</div><div class="card-sub">Улаан зааг = тэнцэх босго · цэгэн шугам = дундаж</div></div>
+        <div><div class="card-title">Хичээл тус бүрийн оноо тархалт</div><div class="card-sub">Улаан зааг = тэнцэх босго · цэгэн шугам = дундаж · <span style="font-style:italic">Хэмжээст оноогоор D- аас дээш оноог босго давсанд тооцов</span></div></div>
         <div class="segs">
-          <button class="seg act" onclick="setDistScale('800',this)">800 оноо</button>
-          <button class="seg"     onclick="setDistScale('raw',this)">Цэвэр оноо</button>
+          <button class="seg act" onclick="setDistScale('raw',this)">Цэвэр оноо</button>
+          <button class="seg"     onclick="setDistScale('800',this)">800 оноо</button>
         </div>
       </div>
       <div id="dist-wrap"></div>
@@ -308,12 +308,25 @@ tr:hover td{background:var(--surface2)}
     <div class="card">
       <div class="card-hdr">
         <div><div class="card-title">Дүнгийн хуваарилалт</div></div>
-        <div class="segs">
+        <div class="segs" id="grade-segs">
           <button class="seg act" onclick="setGradeView('subj',this)">Хичээлээр</button>
           <button class="seg"     onclick="setGradeView('state',this)">Аймгаар</button>
         </div>
       </div>
       <div id="grades-wrap"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title">Онооны зурвасын хүснэгт</div>
+          <div class="card-sub">Цэвэр оноог 10-аар бүлэглэсэн · өнгө нь мөр доторх харьцангуй хэмжээг илэрхийлнэ</div>
+        </div>
+        <div class="segs" id="band-segs">
+          <button class="seg act" onclick="setBandTableView('subj',this)">Хичээлээр</button>
+          <button class="seg"     onclick="setBandTableView('state',this)">Аймгаар</button>
+        </div>
+      </div>
+      <div id="band-table-wrap"></div>
     </div>
   </div>
 
@@ -323,19 +336,10 @@ tr:hover td{background:var(--surface2)}
       <div class="card-hdr">
         <div>
           <div class="card-title">Тэнцэх босго оноо — хичээл тус бүр</div>
-          <div class="card-sub">Их сургуульд элсэхэд шаардагдах хамгийн бага D- дүн · 800-аас 50% ≈ тэнцэх</div>
+          <div class="card-sub">Их сургуульд элсэхэд шаардагдах хамгийн бага D- дүн</div>
         </div>
       </div>
       <div id="thr-wrap"></div>
-    </div>
-    <div class="card">
-      <div class="card-hdr">
-        <div>
-          <div class="card-title">Их сургуулийн босго оноо давсан хувь</div>
-          <div class="card-sub">Тус босго оноог давсан шалгуулагчдын хувь · нэг хичээлийн оноо бүрт тооцсон</div>
-        </div>
-      </div>
-      <div id="uni-wrap"></div>
     </div>
     <div class="card">
       <div class="card-hdr">
@@ -349,6 +353,15 @@ tr:hover td{background:var(--surface2)}
         </div>
       </div>
       <div id="conv-wrap"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title">Их сургуулийн босго оноо давсан хувь</div>
+          <div class="card-sub">Тус босго оноог давсан шалгуулагчдын хувь · нэг хичээлийн оноо бүрт тооцсон</div>
+        </div>
+      </div>
+      <div id="uni-wrap"></div>
     </div>
   </div>
 
@@ -412,7 +425,7 @@ tr:hover td{background:var(--surface2)}
 // ─────────────────────────────────────────────────────────────────────────────
 let D = null, GEO = null;
 let selStates = new Set(), selSubjs = new Set();
-let curTab = 'unified', mapMetric = 'avg', distType = 'ridge', distScale = '800', gradeView = 'subj', hmMetric = 'avg';
+let curTab = 'unified', mapMetric = 'avg', distType = 'ridge', distScale = 'raw', gradeView = 'subj', hmMetric = 'avg';
 
 const SUBJ_COLORS = ['#4f8ef7','#16a34a','#f59e0b','#dc2626','#a78bfa',
                      '#06b6d4','#f472b6','#84cc16','#fb923c','#818cf8'];
@@ -882,6 +895,16 @@ function renderMap(extWrap) {
   const subjFiltered = selSubjArr.length === 1;
   const singleSubj = subjFiltered ? selSubjArr[0] : null;
 
+  // Raw avg per state: avg_raw/max_raw*100 across selected subjects
+  const maxRawBySubj = Object.fromEntries((D.thresholds||[]).map(t=>[t.subject, t.max_raw]));
+  const rawAvgByState = {};
+  D.meta.states.forEach(state => {
+    const rows = (D.raw_heatmap||[]).filter(r => r.state===state && selSubjs.has(r.subject));
+    if (rows.length) {
+      rawAvgByState[state] = d3.mean(rows, r => r.avg_raw / (maxRawBySubj[r.subject]||1) * 100);
+    }
+  });
+
   D.meta.states.forEach(state => {
     const md = D.map_data[state]; if (!md || !md.geo) return;
 
@@ -912,7 +935,8 @@ function renderMap(extWrap) {
     else                              val = md.count;
 
     const lowN = subjFiltered && n < MIN_N;
-    lookup[md.geo] = {state, val, md, n, lowN, avg: avg?.toFixed(1)||'—', aRate: aRate.toFixed(1), failRate: failRate.toFixed(1), passRate: passRate?.toFixed(1)||'—'};
+    const rawAvg = rawAvgByState[state];
+    lookup[md.geo] = {state, val, md, n, lowN, avg: avg?.toFixed(1)||'—', rawAvg: rawAvg!=null ? rawAvg.toFixed(1)+'/100' : '—', aRate: aRate.toFixed(1), failRate: failRate.toFixed(1), passRate: passRate?.toFixed(1)||'—'};
   });
 
   // Exclude low-n provinces from the color domain so they don't distort the scale
@@ -949,7 +973,8 @@ function renderMap(extWrap) {
       const fmt = (mapMetric==='count') ? v.val?.toLocaleString() : v.val?.toFixed(1)+(mapMetric!=='avg'&&mapMetric!=='count'?'%':'');
       const rows = [
         [lbl, v.lowN ? `⚠ Цөөн шалгуулагч (n=${v.n})` : (fmt||'—')],
-        ['Дундаж оноо', v.avg],
+        ['Дундаж хэмжээст оноо', v.avg + ' / 800'],
+        ['Дундаж цэвэр оноо', v.rawAvg],
         ['Босго давсан', v.passRate+'%'],
         ['Босго даваагүй', v.failRate+'%'],
         ['Шалгуулагч', (subjFiltered ? v.n : v.md.count).toLocaleString()],
@@ -1032,12 +1057,13 @@ function renderMapRanking(lookup, lbl, subjFiltered) {
 
   const showCountCol = mapMetric !== 'count';
   const tbl = document.createElement('table');
+  tbl.style.cssText = 'table-layout:fixed;width:100%';
   tbl.innerHTML = `<thead><tr>
-    <th style="width:36px">#</th>
+    <th style="width:40px">#</th>
     <th>Аймаг / Дүүрэг</th>
-    <th>${colLbl}</th>
-    <th style="width:200px"></th>
-    ${showCountCol ? '<th style="width:80px;text-align:right">Шалгуулагч</th>' : ''}
+    <th style="text-align:right">${colLbl}</th>
+    <th style="text-align:right">Цэвэр оноо</th>
+    ${showCountCol ? '<th style="text-align:right">Шалгуулагч</th>' : ''}
   </tr></thead>`;
 
   const tbody = document.createElement('tbody');
@@ -1051,7 +1077,7 @@ function renderMapRanking(lookup, lbl, subjFiltered) {
       <td style="font-weight:600;color:var(--text3);font-size:${rank<=3?'13px':'12px'}">${medal}</td>
       <td style="font-weight:500">${v.state}</td>
       <td class="num" style="font-weight:700;font-size:13px;color:${mapMetric==='fail_rate'?'#dc2626':'#1e40af'}">${fmtVal(v)}</td>
-      <td><div style="height:6px;border-radius:3px;background:${barColor};width:${barW}px;opacity:.7"></div></td>
+      <td class="num" style="text-align:right;color:var(--text2)">${v.rawAvg}</td>
       ${showCountCol ? `<td class="num" style="text-align:right;color:var(--text3)">${(subjFiltered ? v.n : v.md.count).toLocaleString()}</td>` : ''}`;
     tbody.appendChild(tr);
   });
@@ -1067,7 +1093,7 @@ function renderMapRanking(lookup, lbl, subjFiltered) {
         <td style="color:var(--text3)">—</td>
         <td style="font-weight:500">${v.state}</td>
         <td class="num" style="color:var(--text3)">—</td>
-        <td></td>
+        <td class="num" style="color:var(--text3)">—</td>
         <td class="num" style="text-align:right;color:#b45309;font-weight:600">${v.n}</td>`;
       tbody.appendChild(tr);
     });
@@ -1236,13 +1262,13 @@ function renderHistogram(wrap) {
   wrap.appendChild(leg);
 }
 
-function renderHistogramDual(wrap) {
+function renderHistogramDual(wrap, subjOverride) {
   // Overlays raw (0–100) and scaled÷8 (25–100) on a shared 0–100 axis.
-  const subjs = D.meta.subjects.filter(s => selSubjs.has(s));
+  const subjs = subjOverride || D.meta.subjects.filter(s => selSubjs.has(s));
   if (!subjs.length) return;
 
   const fullW = wrap.offsetWidth || 860;
-  const M = {top:36, right:20, bottom:44, left:58};
+  const M = {top:50, right:20, bottom:44, left:58};
   const W = fullW - M.left - M.right;
   const H = 200;
 
@@ -1296,9 +1322,9 @@ function renderHistogramDual(wrap) {
     // Threshold lines
     if (thr) {
       const txR = xSc(thr.raw_pct);
-      g.append('line').attr('x1',txR).attr('x2',txR).attr('y1',-12).attr('y2',H)
+      g.append('line').attr('x1',txR).attr('x2',txR).attr('y1',0).attr('y2',H)
         .attr('stroke','#dc2626').attr('stroke-width',1.8).attr('stroke-dasharray','5,3');
-      g.append('text').attr('x',txR+3).attr('y',-2).attr('font-size','8px').attr('fill','#dc2626')
+      g.append('text').attr('x',txR+3).attr('y',14).attr('font-size','8px').attr('fill','#dc2626')
         .text(`Босго ${thr.raw_pct}/100`);
     }
 
@@ -1312,8 +1338,8 @@ function renderHistogramDual(wrap) {
 
     // Title
     const failPct = D.grade_subject.find(r=>r.subject===s&&r.grade==='F')?.pct||0;
-    g.append('text').attr('x',0).attr('y',-22).attr('font-size','13px').attr('font-weight','600').attr('fill',col).text(s);
-    g.append('text').attr('x',0).attr('y',-9).attr('font-size','10px').attr('fill','#4a5d7a')
+    g.append('text').attr('x',0).attr('y',-34).attr('font-size','13px').attr('font-weight','600').attr('fill',col).text(s);
+    g.append('text').attr('x',0).attr('y',-18).attr('font-size','10px').attr('fill','#4a5d7a')
       .text(`цэвэр дундаж=${hRaw.stats.mean.toFixed(1)}/100  ·  хэмжээст дундаж=${(hScl.stats.mean/8).toFixed(1)}/100  ·  тэнцэхгүй=${failPct.toFixed(1)}%`);
 
     g.append('g').attr('transform',`translate(0,${H})`)
@@ -1453,9 +1479,9 @@ function renderHeatmap(extWrap) {
     above90_rate: 'Цэвэр оноо ≥90/100 давсан %',
   };
 
-  const M={top:8,right:20,bottom:80,left:170};
+  const M={top:36,right:20,bottom:8,left:170};
   const avail=(wrap.offsetWidth||860)-M.left-M.right;
-  const cW=Math.max(44, Math.floor(avail/subjs.length)), cH=30;
+  const cW=Math.max(88, Math.floor(avail/subjs.length)), cH=30;
   const W=cW*subjs.length, H=cH*states.length;
 
   const svg=d3.select(wrap).append('svg').attr('width',W+M.left+M.right).attr('height',H+M.top+M.bottom)
@@ -1464,7 +1490,10 @@ function renderHeatmap(extWrap) {
   const xSc=d3.scaleBand().domain(subjs).range([0,W]).padding(.04);
   const ySc=d3.scaleBand().domain(states).range([0,H]).padding(.04);
 
-  const cSc = isFail
+  const isAboveRate = ['above50_rate','above70_rate','above90_rate'].includes(hmMetric);
+  const cSc = isAboveRate
+    ? d3.scaleSequential().domain([d3.min(vals),d3.max(vals)]).interpolator(d3.interpolateRgb('#991b1b','#fca5a5'))
+    : isFail
     ? d3.scaleSequential().domain([d3.min(vals),d3.max(vals)]).interpolator(d3.interpolateRgb('#fca5a5','#991b1b'))
     : d3.scaleSequential().domain([d3.min(vals),d3.max(vals)]).interpolator(d3.interpolateRgb('#bfdbfe','#1e40af'));
 
@@ -1486,10 +1515,10 @@ function renderHeatmap(extWrap) {
     .attr('pointer-events','none')
     .text(d=>{ const v=getValue(d); return v!=null ? (isRawMetric ? v.toFixed(1) : v.toFixed(1)+'%') : ''; });
 
-  svg.append('g').attr('transform',`translate(0,${H})`).call(d3.axisBottom(xSc).tickSize(0))
+  svg.append('g').call(d3.axisTop(xSc).tickSize(0))
     .call(g=>{g.select('.domain').remove();
       g.selectAll('text').attr('fill','#4a5d7a').attr('font-size','11px')
-        .attr('transform','rotate(-28)').attr('text-anchor','end');});
+        .attr('transform',null).attr('text-anchor','middle').attr('dy','-0.4em');});
   svg.append('g').call(d3.axisLeft(ySc).tickSize(0))
     .call(g=>{g.select('.domain').remove();g.selectAll('text').attr('fill','#4a5d7a').attr('font-size','11px');});
 }
@@ -1499,13 +1528,74 @@ function renderHeatmap(extWrap) {
 // ─────────────────────────────────────────────────────────────────────────────
 function setGradeView(v,btn) {
   gradeView=v;
-  document.querySelectorAll('#panel-grades .seg').forEach(b=>b.classList.remove('act'));
+  document.querySelectorAll('#grade-segs .seg').forEach(b=>b.classList.remove('act'));
   btn.classList.add('act'); renderGrades();
+}
+let bandTableView='subj';
+function setBandTableView(v,btn) {
+  bandTableView=v;
+  document.querySelectorAll('#band-segs .seg').forEach(b=>b.classList.remove('act'));
+  btn.classList.add('act'); renderBandTable();
 }
 function renderGrades() {
   if(!D) return;
   const wrap=document.getElementById('grades-wrap'); wrap.innerHTML='';
   gradeView==='subj' ? renderGradesBySubj(wrap) : renderGradesByState(wrap);
+  renderBandTable();
+}
+function renderBandTable() {
+  if(!D) return;
+  const wrap=document.getElementById('band-table-wrap'); if(!wrap) return;
+  wrap.innerHTML='';
+  const isSubj=bandTableView==='subj';
+  const rowKey=isSubj?'subject':'state';
+  const sourceArr=isSubj?D.raw_band_subject:D.raw_band_state;
+  const rowVals=isSubj
+    ?D.meta.subjects.filter(s=>selSubjs.has(s))
+    :D.meta.states.filter(s=>selStates.has(s));
+  const bands=D.band_labels;
+
+  // Build lookup: rowVal → band → count
+  const lkp={};
+  sourceArr.forEach(r=>{
+    if(!lkp[r[rowKey]])lkp[r[rowKey]]={};
+    lkp[r[rowKey]][r.band]=r.count;
+  });
+
+  // Table — per-row viridis coloring
+  const tbl=document.createElement('div');
+  tbl.className='tbl-wrap'; tbl.style.overflowX='auto';
+
+  let html=`<table style="width:100%;border-collapse:collapse;font-size:11px">
+    <thead><tr>
+      <th style="text-align:left;padding:8px 14px;font-weight:700;color:var(--text2);min-width:130px;white-space:nowrap">${isSubj?'Хичээл':'Аймаг'}</th>
+      ${bands.map(b=>`<th style="text-align:center;padding:8px 4px;font-weight:600;color:var(--text3);font-size:10px;white-space:nowrap">${b}</th>`).join('')}
+    </tr></thead><tbody>`;
+
+  rowVals.forEach(rv=>{
+    const rd=lkp[rv]||{};
+    const counts=bands.map(b=>rd[b]||0);
+    const rowMax=Math.max(...counts,1);
+    html+=`<tr><td style="padding:7px 14px;font-weight:500;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border)">${rv}</td>`;
+    bands.forEach((b,i)=>{
+      const c=counts[i], t=c/rowMax;
+      const bg=d3.interpolateViridis(t);
+      const fg=t>0.55?'#05102a':'#e2e8f0';
+      html+=`<td style="text-align:center;padding:6px 3px;background:${bg};color:${fg};font-size:10px;font-weight:600;border-bottom:1px solid rgba(255,255,255,.04)">${c>0?c.toLocaleString():''}</td>`;
+    });
+    html+='</tr>';
+  });
+  html+='</tbody></table>';
+  tbl.innerHTML=html;
+  wrap.appendChild(tbl);
+
+  // Gradient legend
+  const leg=document.createElement('div');
+  leg.style.cssText='display:flex;align-items:center;gap:10px;margin-top:12px;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px';
+  const steps=40;
+  const stops=Array.from({length:steps},(_,i)=>d3.interpolateViridis(i/(steps-1))).join(',');
+  leg.innerHTML=`<span>← Цөөн</span><div style="background:linear-gradient(to right,${stops});width:160px;height:10px;border-radius:3px;flex-shrink:0"></div><span>Олон →</span>`;
+  wrap.appendChild(leg);
 }
 
 function stackedBar(wrap, domainKey, domainVals, sourceArr, getKey, bottom, rotate, fontSize, keys, colors, dataKey) {
@@ -1902,6 +1992,23 @@ function renderUnified() {
   card(mapDiv);
   renderMap(mapDiv);
 
+  // ── 1b. 800→100 conversion table ────────────────────────────────────────────
+  sec('800 онооноос 100 хувь руу хөрвүүлэх хүснэгт', '— хичээл тус бүрийн дүнгийн хил');
+  const convCard2 = document.createElement('div'); convCard2.className = 'card'; convCard2.style.marginBottom = '20px';
+  const convHdr2 = document.createElement('div');
+  convHdr2.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:14px';
+  convHdr2.innerHTML = '<span style="font-size:11px;font-weight:600;color:var(--text3)">Хичээл</span>';
+  const convSel2 = document.createElement('select');
+  convSel2.style.cssText = 'padding:6px 10px;background:var(--surface);border:1px solid var(--border2);border-radius:6px;color:var(--text);font:500 12px/1 Inter,sans-serif;cursor:pointer';
+  D.meta.subjects.forEach(s => { const o=document.createElement('option'); o.value=s; o.textContent=s; convSel2.appendChild(o); });
+  convHdr2.appendChild(convSel2);
+  convCard2.appendChild(convHdr2);
+  const convWrap2 = document.createElement('div');
+  convCard2.appendChild(convWrap2);
+  wrap.appendChild(convCard2);
+  convSel2.onchange = () => renderConvTable(convWrap2, convSel2);
+  renderConvTable(convWrap2, convSel2);
+
   // ── 2. Province-specific dumbbell + pass/fail (hidden when isAll) ────────────
   if (!isAll) {
     sec('Аймгийн шинжилгээ', `— ${state}`);
@@ -1983,14 +2090,46 @@ function renderUnified() {
   // ── 3. Онооны тархалт ─────────────────────────────────────────────────────
   sec('Онооны тархалт', '— цэвэр оноо (тод) ба хэмжээст оноо÷8 (бүдэг) харьцуулалт');
   const histCard = document.createElement('div'); histCard.className='card';
+  const histSubjList = D.meta.subjects.filter(s => selSubjs.has(s));
+  const histHdr = document.createElement('div');
+  histHdr.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:14px';
+  histHdr.innerHTML = '<span style="font-size:11px;font-weight:600;color:var(--text3)">Хичээл</span>';
+  const histSel = document.createElement('select');
+  histSel.style.cssText = 'padding:6px 10px;background:var(--surface);border:1px solid var(--border2);border-radius:6px;color:var(--text);font:500 12px/1 Inter,sans-serif;cursor:pointer';
+  histSubjList.forEach(s => { const o=document.createElement('option'); o.value=s; o.textContent=s; histSel.appendChild(o); });
+  histHdr.appendChild(histSel);
+  histCard.appendChild(histHdr);
+  const histContent = document.createElement('div');
+  histCard.appendChild(histContent);
   wrap.appendChild(histCard);
-  renderHistogramDual(histCard);
+  const drawHistDual = () => { histContent.innerHTML=''; renderHistogramDual(histContent, [histSel.value]); };
+  histSel.onchange = drawHistDual;
+  drawHistDual();
 
-  // ── 4. Аймаг × Хичээл хамгийн дундаж оноо ──────────────────────────────────
-  sec('Аймаг × Хичээл харьцуулалт', '— одоогийн метрик');
-  const hmDiv = document.createElement('div');
-  card(hmDiv);
-  renderHeatmap(hmDiv);
+  // ── 4. Аймаг × Хичээл харьцуулалт ──────────────────────────────────────────
+  sec('Аймаг × Хичээл харьцуулалт', '— аймаг × хичээлийн харьцуулалт');
+  const hmCard = document.createElement('div'); hmCard.className='card'; hmCard.style.marginBottom='20px';
+  const hmBtnBar = document.createElement('div'); hmBtnBar.className='segs'; hmBtnBar.style.cssText='margin-bottom:14px;flex-wrap:wrap;gap:4px';
+  const hmContent = document.createElement('div');
+  [['avg','Дундаж оноо'],['min_pct','Хамгийн бага'],['max_pct','Хамгийн их'],
+   ['above50_rate','50+ давсан'],['above70_rate','70+ давсан'],['above90_rate','90+ давсан'],
+   ['fail_rate','Босго даваагүй']].forEach(([metric,label])=>{
+    const btn=document.createElement('button');
+    btn.className='seg'+(metric===hmMetric?' act':'');
+    btn.textContent=label;
+    btn.onclick=()=>{
+      hmMetric=metric;
+      hmBtnBar.querySelectorAll('.seg').forEach(b=>b.classList.remove('act'));
+      btn.classList.add('act');
+      hmContent.innerHTML='';
+      renderHeatmap(hmContent);
+    };
+    hmBtnBar.appendChild(btn);
+  });
+  hmCard.appendChild(hmBtnBar);
+  hmCard.appendChild(hmContent);
+  wrap.appendChild(hmCard);
+  renderHeatmap(hmContent);
 
   // ── 5. Тэнцэх босго ─────────────────────────────────────────────────────────
   sec('Тэнцэх босго', '— хичээл тус бүрийн анхны оноогоор');
@@ -2011,6 +2150,12 @@ function renderUnified() {
     svgT.selectAll('rect.b').data(thrData).join('rect').attr('class','b')
       .attr('x',0).attr('y',d=>yT(d.subject)).attr('height',yT.bandwidth())
       .attr('width',d=>xT(d.raw_pct)).attr('fill',d=>cT(d.raw_pct)).attr('rx',3);
+    // Threshold value labels
+    svgT.selectAll('text.tl').data(thrData).join('text').attr('class','tl')
+      .attr('x',d=>xT(d.raw_pct)+5).attr('y',d=>yT(d.subject)+yT.bandwidth()/2)
+      .attr('dominant-baseline','middle').attr('font-size','11px').attr('font-weight','700')
+      .attr('fill','#1e3a5f')
+      .text(d=>d.raw_pct+'%');
     if (!isAll) {
       svgT.selectAll('circle.pd').data(thrData).join('circle').attr('class','pd')
         .attr('cx',d=>{ const g=ghForState[d.subject]; return g?xT(Math.min(g.pass_rate/100*60,59)):null; })
@@ -2018,7 +2163,7 @@ function renderUnified() {
         .attr('fill',d=>{ const g=ghForState[d.subject]; return g?(g.pass_rate>=50?'#1d4ed8':'#991b1b'):'none'; })
         .attr('stroke','white').attr('stroke-width',1.5);
       svgT.selectAll('text.tv').data(thrData).join('text').attr('class','tv')
-        .attr('x',d=>xT(d.raw_pct)+6).attr('y',d=>yT(d.subject)+yT.bandwidth()/2)
+        .attr('x',d=>xT(d.raw_pct)+52).attr('y',d=>yT(d.subject)+yT.bandwidth()/2)
         .attr('dominant-baseline','middle').attr('font-size','10px').attr('fill','#4a5d7a')
         .text(d=>{ const g=ghForState[d.subject]; return g?`Аймаг: ${g.pass_rate}% давсан`:'' });
     }
@@ -2032,10 +2177,10 @@ function renderUnified() {
 // ─────────────────────────────────────────────────────────────────────────────
 // SCORE CONVERSION TABLE
 // ─────────────────────────────────────────────────────────────────────────────
-function renderConvTable() {
-  const wrap = document.getElementById('conv-wrap'); if (!wrap || !D || !D.grade_boundaries) return;
+function renderConvTable(wrapEl, selEl) {
+  const wrap = wrapEl || document.getElementById('conv-wrap'); if (!wrap || !D || !D.grade_boundaries) return;
   wrap.innerHTML = '';
-  const subj = document.getElementById('conv-subj-sel')?.value || D.meta.subjects[0];
+  const subj = (selEl || document.getElementById('conv-subj-sel'))?.value || D.meta.subjects[0];
   const bounds = D.grade_boundaries[subj]; if (!bounds) return;
 
   const GRADE_LABELS = {
@@ -2081,15 +2226,13 @@ function renderConvTable() {
   const tblWrap = document.createElement('div'); tblWrap.className='tbl-wrap';
   tblWrap.innerHTML=`<table>
     <thead><tr>
-      <th>Дүн</th>
-      <th>Анхны оноо</th>
+      <th>Анхны оноо (100-аас)</th>
       <th>Хэмжээст оноо (800)</th>
       <th>Хувь</th>
       <th>Шалгуулагч</th>
     </tr></thead>
     <tbody>${rows.map(r=>`<tr style="${r.grade==='D-'?'background:rgba(234,179,8,.06);outline:1px solid #ca8a04;outline-offset:-1px':''}">
-      <td><span style="display:inline-block;padding:2px 8px;border-radius:4px;font-weight:700;font-size:12px;background:${gc[r.grade]}22;color:${gc[r.grade]};border:1px solid ${gc[r.grade]}44">${r.grade}</span></td>
-      <td class="num" style="font-weight:600;color:var(--text)">${r.rawMin != null ? `${r.rawMin}/${r.maxRaw} – ${r.rawMax}/${r.maxRaw}` : '—'}</td>
+      <td class="num" style="font-weight:600;color:var(--text)">${r.rawMin != null ? `${(r.rawMin/r.maxRaw*100).toFixed(1)} – ${(r.rawMax/r.maxRaw*100).toFixed(1)}` : '—'}</td>
       <td class="num">${r.min800} – ${r.max800}</td>
       <td style="padding:6px 12px;min-width:110px">
         <div style="display:flex;align-items:center;gap:6px">
@@ -2100,7 +2243,7 @@ function renderConvTable() {
       <td class="num">${r.count.toLocaleString()}</td>
     </tr>`).join('')}
     <tr style="border-top:1px solid var(--border2);font-weight:600">
-      <td colspan="3" style="color:var(--text2)">Нийт</td>
+      <td colspan="2" style="color:var(--text2)">Нийт</td>
       <td></td>
       <td class="num">${total.toLocaleString()}</td>
     </tr>
